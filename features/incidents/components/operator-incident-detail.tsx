@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { AlertTriangle, ChevronLeft, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { OperatorLoadingSkeleton } from "@/features/operator/components/operator-loading-skeleton";
 import { formatParcelDate } from "@/features/operator/format";
 import { parcelStatusLabel } from "@/features/operator/components/parcel-status-badge";
 import { getOperatorIncident, reviewIncident } from "../api/incidents.api";
@@ -26,7 +27,7 @@ export function OperatorIncidentDetail({ id }: { id: string }) {
       <ChevronLeft aria-hidden="true" className="size-4" />Back to incidents
     </Link>
     <IncidentFeedback />
-    <IncidentRequestState loading={query.isLoading} error={query.error} retry={query.retry} />
+    <IncidentRequestState loading={query.isLoading} error={query.error} retry={query.retry} loadingView={<OperatorLoadingSkeleton variant="details" label="Loading incident details" />} />
     {incident && <>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>

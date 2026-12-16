@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { OperatorLoadingSkeleton } from "@/features/operator/components/operator-loading-skeleton";
 import { PageSizeSelect } from "@/components/ui/page-size-select";
 import { useOperatorResource } from "@/features/operator/hooks/use-operator-resource";
 import { InviteRiderForm } from "./invite-rider-form";
@@ -33,7 +34,7 @@ function RiderDetails({ id, close, onNotice }: { id: string; close: () => void; 
       <div className="flex flex-wrap gap-2">{data && <><Button variant="outline" onClick={() => setEditing(true)}>Edit Rider</Button>{data.rider.isActive
         ? <Button variant="destructive" onClick={() => setStatusAction("deactivate")}>Deactivate Rider</Button>
         : <Button onClick={() => setStatusAction("reactivate")}>Reactivate Rider</Button>}</>}<Button variant="outline" onClick={close}>Close details</Button></div></div>
-    {resource.isLoading && <p role="status">Loading Rider details…</p>}
+    {resource.isLoading && <OperatorLoadingSkeleton variant="details" label="Loading Rider details" />}
     {resource.isRefetching && <p role="status" className="text-sm text-muted-foreground">Updating Rider details…</p>}
     {resource.error && <p role="alert">{resource.error} <Button onClick={resource.retry}>Retry details</Button></p>}
     {data && <>
@@ -78,7 +79,7 @@ export function RiderManagement() {
   }, [search, query.search]);
   const updating = search.trim() !== (query.search ?? "") || resource.isRefetching;
   return <div className="space-y-6"><header className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-2xl font-semibold">Rider Management</h1><p className="text-muted-foreground">Delivery workload for your provider. This is task status, not online presence or physical availability.</p></div><Button variant="outline" onClick={() => { resource.retry(); window.dispatchEvent(new Event("operator-parcels-changed")); }}>Refresh</Button></header>
-    {resource.isLoading && <p role="status">{resource.isRefetching ? "Refreshing Rider management…" : "Loading Rider management…"}</p>}
+    {resource.isLoading && <OperatorLoadingSkeleton variant="management" label={resource.isRefetching ? "Refreshing Rider management" : "Loading Rider management"} />}
     {resource.error && <div role="alert">{resource.error} <Button onClick={resource.retry}>Retry</Button></div>}
     {notice && <p role="status">{notice}</p>}
     {data && <><section aria-label="Rider overview" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">{[

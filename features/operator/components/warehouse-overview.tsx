@@ -6,7 +6,7 @@ export function WarehouseOverview() {
   const query = useWarehouseOverview();
   const data = query.data;
   return <section aria-label="Warehouse overview" className="space-y-4"><div><h2 className="text-lg font-semibold">Warehouse overview</h2><p className="text-xs text-muted-foreground">All-time scope · current status counts across the delivery operation. Overview is independent of table filters.</p></div>
-    <ParcelRequestState loading={query.isLoading} error={query.error} retry={query.retry} loadingMessage={query.isRefetching ? "Refreshing warehouse counts…" : "Loading warehouse counts…"} />
+    <ParcelRequestState loading={query.isLoading} error={query.error} retry={query.retry} loadingVariant="metrics" loadingMessage={query.isRefetching ? "Refreshing warehouse counts…" : "Loading warehouse counts…"} />
     {data && <><p className="text-sm font-medium">Received awaiting dispatch: {data.receivedAwaitingDispatch.toLocaleString("en-GB")}</p>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">{[
         ["Unassigned", data.unassigned, "PICKED_UP · no Rider assignment"],

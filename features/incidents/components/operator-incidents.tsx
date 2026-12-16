@@ -3,6 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, ChevronRight, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { OperatorLoadingSkeleton } from "@/features/operator/components/operator-loading-skeleton";
 import { formatParcelDate } from "@/features/operator/format";
 import { getOperatorIncidents } from "../api/incidents.api";
 import { useIncidentResource } from "../hooks/use-incidents";
@@ -33,7 +34,7 @@ export function OperatorIncidents() {
       {filters.map(item => <button key={item.value} type="button" role="tab" aria-selected={filter === item.value} onClick={() => setFilter(item.value)}
         className={`min-h-9 rounded-lg px-3 text-sm font-semibold transition ${filter === item.value ? "bg-card shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>{item.label}</button>)}
     </div>
-    <IncidentRequestState loading={query.isLoading} error={query.error} retry={query.retry} />
+    <IncidentRequestState loading={query.isLoading} error={query.error} retry={query.retry} loadingView={<OperatorLoadingSkeleton variant="cards" label="Loading incidents" />} />
     {!query.isLoading && !query.error && incidents.length === 0 && (
       <div className="rounded-xl border border-dashed p-10 text-center">
         <AlertTriangle aria-hidden="true" className="mx-auto size-8 text-muted-foreground" />

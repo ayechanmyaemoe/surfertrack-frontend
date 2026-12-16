@@ -18,10 +18,11 @@ import type { AuthUser } from "@/features/auth/types/auth.types";
 import { useUpdateProfile } from "../hooks/use-update-profile";
 import { profileFormSchema, type ProfileFormValues } from "../schemas/profile.schema";
 
-export function ProfileSettingsForm() {
+export function ProfileSettingsForm({ loadingVariant = "message" }: { loadingVariant?: "message" | "skeleton" }) {
   const session = useCurrentUser();
 
   if (session.status === "loading") {
+    if (loadingVariant === "skeleton") return <ProfileSettingsSkeleton />;
     return (
       <p role="status" className="font-sans text-sm text-muted-foreground">
         Loading your profile...
@@ -55,6 +56,44 @@ export function ProfileSettingsForm() {
   }
 
   return <ProfileEditor key={session.user.id} user={session.user} />;
+}
+
+function ProfileSettingsSkeleton() {
+  const bar = "animate-pulse rounded-md bg-muted";
+  return (
+    <div role="status" aria-label="Loading profile settings" aria-busy="true">
+      <span className="sr-only">Loading profile settings</span>
+      <div className="grid gap-6 font-sans lg:grid-cols-[minmax(0,1.6fr)_minmax(18rem,1fr)]">
+        <section className="space-y-6 rounded-card border bg-card p-6 shadow-card">
+          <div className="space-y-2 border-b pb-5">
+            <div aria-hidden="true" className={`${bar} h-5 w-40`} />
+            <div aria-hidden="true" className={`${bar} h-4 w-72 max-w-full`} />
+          </div>
+          <div className="space-y-5">
+            {[0, 1].map(field => (
+              <div key={field} className="space-y-2">
+                <div aria-hidden="true" className={`${bar} h-4 w-24`} />
+                <div aria-hidden="true" className={`${bar} h-11 w-full`} />
+              </div>
+            ))}
+            <div aria-hidden="true" className={`${bar} h-10 w-32`} />
+          </div>
+        </section>
+        <section className="space-y-5 rounded-card border bg-card p-6 shadow-card">
+          <div className="space-y-2 border-b pb-5">
+            <div aria-hidden="true" className={`${bar} h-5 w-32`} />
+            <div aria-hidden="true" className={`${bar} h-4 w-56 max-w-full`} />
+          </div>
+          {[0, 1, 2].map(field => (
+            <div key={field} className="space-y-2">
+              <div aria-hidden="true" className={`${bar} h-4 w-28`} />
+              <div aria-hidden="true" className={`${bar} h-11 w-full`} />
+            </div>
+          ))}
+        </section>
+      </div>
+    </div>
+  );
 }
 
 function ProfileEditor({ user }: { user: AuthUser }) {

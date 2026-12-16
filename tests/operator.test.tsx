@@ -3,6 +3,7 @@ import { act, cleanup, render, renderHook, screen, waitFor } from "@testing-libr
 import userEvent from "@testing-library/user-event";
 import { OperatorLayout } from "@/features/operator/components/operator-layout";
 import { OperatorDashboard } from "@/features/operator/components/operator-dashboard";
+import { ParcelRequestState } from "@/features/operator/components/parcel-request-state";
 import { ProfileSettingsForm } from "@/features/profile/components/profile-settings-form";
 import { useUpdateProfile } from "@/features/profile/hooks/use-update-profile";
 import { profileUpdateSchema } from "@/features/profile/schemas/profile.schema";
@@ -25,6 +26,17 @@ it("opens the navigation drawer and closes it with Escape", async () => {
  const keyboard = userEvent.setup(); await keyboard.click(screen.getByRole("button", { name: "Open navigation" }));
  expect(screen.getByRole("dialog")).toBeTruthy(); await keyboard.keyboard("{Escape}");
  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+it("shows a shaped placeholder while operator parcel data is loading", () => {
+ const view = render(<ParcelRequestState loading retry={vi.fn()} />);
+ expect(screen.getByRole("status", { name: "Loading parcels…" })).toBeTruthy();
+ expect(view.container.querySelectorAll(".animate-pulse").length).toBeGreaterThan(0);
+});
+it("uses a profile skeleton on the operator settings page while session data loads", () => {
+ vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {})));
+ render(<ProfileSettingsForm loadingVariant="skeleton" />);
+ expect(screen.getByRole("status", { name: "Loading profile settings" })).toBeTruthy();
+ expect(screen.queryByText("Loading your profile...")).toBeNull();
 });
 it("shows profile settings and reuses session logout", async () => {
  useAuthStore.getState().setUser(user); vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response({ success: true })));

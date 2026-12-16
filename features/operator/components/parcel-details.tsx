@@ -15,7 +15,7 @@ export function ParcelDetails({ id, backHref = "/operator/parcels" }: { id: stri
   return <><Link href={backHref} className="inline-flex text-sm font-medium text-primary underline-offset-4 hover:underline">← Back to Parcels</Link>
     <ReceiptFeedback />
     <Button variant="outline" disabled={isLoading} onClick={retry}>Refresh parcel</Button>
-    <ParcelRequestState loading={isLoading} error={error} retry={retry} />
+    <ParcelRequestState loading={isLoading} error={error} retry={retry} loadingVariant="details" />
     {order && <><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="mb-2 text-sm text-muted-foreground">Parcel details</p><h1 className="break-all font-mono text-2xl font-semibold">{order.orderCode}</h1><p className="mt-2 text-sm text-muted-foreground">Created {formatParcelDate(order.createdAt)} MMT</p></div><ParcelStatusBadge status={order.status} /></div>
       {order.hasIncident && <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950"><span>A Rider reported an incident for this parcel. Reporting does not change the order status.</span><Link href="/operator/incidents" className="font-semibold underline underline-offset-4">Review incidents</Link></div>}
       <ReceiveParcelDialog order={order} />
