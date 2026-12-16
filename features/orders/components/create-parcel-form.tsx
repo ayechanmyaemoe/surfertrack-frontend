@@ -19,19 +19,6 @@ import type { DeliveryService } from "@/features/delivery/schemas/delivery.schem
 import { createOrder } from "../api/orders.api";
 import { useAuthStore } from "@/stores/auth.store";
 
-const townships = [
-  "Bahan",
-  "Dagon",
-  "Hlaing",
-  "Kamayut",
-  "Kyauktada",
-  "Lanmadaw",
-  "Mayangone",
-  "Sanchaung",
-  "Tamwe",
-  "Thanlyin",
-];
-
 function StepHeader({
   number,
   title,
@@ -63,21 +50,22 @@ export function CreateParcelForm() {
   const user = useAuthStore((state) => state.user);
   const [profileError, setProfileError] = useState<string | null>(null);
   const [providerId, setProviderId] = useState<string | null>(null);
-  const { data: citiesData } = useDeliveryCities();
-  const cities = useMemo(() => (citiesData?.cities ?? []), [citiesData]);
+  const { data: citiesData, isLoading: citiesLoading, error: citiesError } = useDeliveryCities();
+  const cities = useMemo(() => citiesData?.cities ?? [], [citiesData]);
 
   const {
     register,
     control,
     handleSubmit,
     setValue,
+    clearErrors,
     formState: { errors, isSubmitting },
   } = useForm<CreateParcelFormValues>({
     resolver: zodResolver(createParcelSchema) as Resolver<CreateParcelFormValues>,
     defaultValues: {
       recipientName: "",
       phoneNumber: "",
-      city: cities[0] ? formatCityLabel(cities[0]) : "",
+      city: cities[0] ? formatCityLabel(cities[0].name) : "",
       township: "",
       deliveryAddress: "",
       weight: 1.0,
@@ -86,9 +74,20 @@ export function CreateParcelForm() {
     },
   });
 
+  const cityField = register("city");
   const cityValue = useWatch({ control, name: "city" });
+  const townshipValue = useWatch({ control, name: "township" });
+  const selectedCity = useMemo(
+    () => cities.find(city => formatCityLabel(city.name) === cityValue),
+    [cities, cityValue],
+  );
+  const townships = useMemo(() => selectedCity?.townships ?? [], [selectedCity]);
+  const selectedTownship = useMemo(
+    () => townships.find(township => township.name === townshipValue),
+    [townships, townshipValue],
+  );
   const cityKey = cityValue ? cityValue.toLowerCase() : null;
-  const { data: servicesData, error: servicesError } = useDeliveryServices(cityKey);
+  const { data: servicesData, error: servicesError } = useDeliveryServices(cityKey, selectedTownship?.id ?? null);
 
   const services = useMemo(() => servicesData?.services ?? [], [servicesData]);
   const selected = useMemo<DeliveryService | null>(() => {
@@ -102,9 +101,15 @@ export function CreateParcelForm() {
 
   useEffect(() => {
     if (cities.length && !cityValue) {
-      setValue("city", formatCityLabel(cities[0]), { shouldValidate: false });
+      setValue("city", formatCityLabel(cities[0].name), { shouldValidate: false });
     }
   }, [cities, cityValue, setValue]);
+
+  useEffect(() => {
+    if (townshipValue && !townships.some(township => township.name === townshipValue)) {
+      setValue("township", "", { shouldValidate: false });
+    }
+  }, [setValue, townshipValue, townships]);
 
   const onSubmit = async (values: CreateParcelFormValues) => {
     setProfileError(null);
@@ -155,11 +160,18 @@ export function CreateParcelForm() {
     }
   };
 
-  const subtitle = cityValue ? `Services available in ${cityValue}.` : "Select a destination city to see providers.";
+  const subtitle = cityValue && townshipValue
+    ? `Services available in ${townshipValue}, ${cityValue}.`
+    : "Select a destination city and township to see providers.";
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 gap-6 lg:grid-cols-12">
       <div className="lg:col-span-8">
+        {citiesError && (
+          <Alert variant="destructive" role="alert" className="mb-6">
+            <AlertDescription>Delivery locations could not be loaded. Please try again later.</AlertDescription>
+          </Alert>
+        )}
         {profileError ? (
           <Alert variant="destructive" role="alert" className="mb-6">
             <AlertDescription className="flex flex-wrap items-center gap-2">
@@ -181,7 +193,7 @@ export function CreateParcelForm() {
                   </Label>
                   <Input
                     id="recipientName"
-                    placeholder="e.g. မေသက်လှိုင်"
+                    placeholder="e.g. May Thet Hlaing"
                     {...register("recipientName")}
                     aria-invalid={!!errors.recipientName}
                   />
@@ -193,7 +205,7 @@ export function CreateParcelForm() {
                   </Label>
                   <Input
                     id="phoneNumber"
-                    placeholder="09 777 123 456"
+                    placeholder="e.g. 09777123456"
                     {...register("phoneNumber")}
                     aria-invalid={!!errors.phoneNumber}
                   />
@@ -207,16 +219,26 @@ export function CreateParcelForm() {
                     <select
                       id="city"
                       className="h-8 w-full appearance-none rounded-lg border border-input bg-transparent px-2.5 pr-8 text-base outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-body-md"
-                      {...register("city")}
+                      disabled={citiesLoading || cities.length === 0}
+                      aria-invalid={!!errors.city}
+                      {...cityField}
+                      onChange={event => {
+                        void cityField.onChange(event);
+                        setValue("township", "", { shouldDirty: true, shouldValidate: false });
+                        clearErrors("township");
+                      }}
                     >
+                      <option value="" disabled>
+                        {citiesLoading ? "Loading cities..." : "Select a city"}
+                      </option>
                       {cities.length ? (
-                        cities.map(c => (
-                          <option key={c} value={formatCityLabel(c)}>
-                            {formatCityLabel(c)}
+                        cities.map(city => (
+                          <option key={city.id} value={formatCityLabel(city.name)}>
+                            {formatCityLabel(city.name)}
                           </option>
                         ))
                       ) : (
-                          <option value="" disabled>Select a city</option>
+                        <option value="" disabled>No cities available</option>
                       )}
                     </select>
                     <svg
@@ -244,15 +266,20 @@ export function CreateParcelForm() {
                     <select
                       id="township"
                       className="h-8 w-full appearance-none rounded-lg border border-input bg-transparent px-2.5 pr-8 text-base outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-body-md"
-                      defaultValue=""
+                      disabled={citiesLoading || !selectedCity || townships.length === 0}
+                      aria-invalid={!!errors.township}
                       {...register("township")}
                     >
                       <option value="" disabled>
-                        Select township
+                        {!selectedCity
+                          ? "Select a city first"
+                          : townships.length
+                            ? "Select township"
+                            : "No townships configured"}
                       </option>
-                      {townships.map(t => (
-                        <option key={t} value={t}>
-                          {t}
+                      {townships.map(township => (
+                        <option key={township.id} value={township.name}>
+                          {township.name}
                         </option>
                       ))}
                     </select>
@@ -319,11 +346,11 @@ export function CreateParcelForm() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="deliveryNote" className="text-body-md text-[#111827]">
-                  Delivery note
+                  Delivery note (Optional)
                 </Label>
                 <textarea
                   id="deliveryNote"
-                  placeholder="Fragile, call before delivery..."
+                  placeholder="e.g. Fragile, call before delivery..."
                   className="min-h-[88px] w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-base outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-body-md"
                   {...register("deliveryNote")}
                 />
@@ -340,7 +367,7 @@ export function CreateParcelForm() {
             {servicesError ? (
               <p className="text-body-sm text-destructive">Failed to load providers.</p>
             ) : services.length === 0 ? (
-              <p className="text-body-sm text-[#6B7280]">No providers cover this city yet.</p>
+              <p className="text-body-sm text-[#6B7280]">No providers cover this township yet.</p>
             ) : (
               services.map(item => {
                 const active = selected?.id === item.id;
@@ -365,7 +392,7 @@ export function CreateParcelForm() {
                       </span>
                       <div>
                         <p className="text-body-md font-semibold text-[#111827]">{item.name}</p>
-                        <p className="text-body-sm text-[#6B7280]">{cityValue}</p>
+                        <p className="text-body-sm text-[#6B7280]">{townshipValue}, {cityValue}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">

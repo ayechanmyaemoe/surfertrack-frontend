@@ -260,9 +260,12 @@ export async function deliveryServicesSession(request: NextRequest) {
     const session = await authenticated(request);
     rotated = session.tokens;
     if (session.user.role !== "SME") throw new SessionError(403, "FORBIDDEN");
-    const params = z.object({ city: z.string().trim().min(1).max(120) }).safeParse(Object.fromEntries(request.nextUrl.searchParams));
+    const params = z.object({
+      city: z.string().trim().min(1).max(120),
+      townshipId: z.string().uuid(),
+    }).strict().safeParse(Object.fromEntries(request.nextUrl.searchParams));
     if (!params.success) throw new SessionError(400, "VALIDATION_ERROR");
-    const query = new URLSearchParams({ city: params.data.city });
+    const query = new URLSearchParams({ city: params.data.city, townshipId: params.data.townshipId });
     const result = await expressAuth(`/api/delivery/services?${query.toString()}`, undefined, session.accessToken);
     const response = json(result);
     return session.tokens ? writeCookies(response, session.tokens) : response;

@@ -19,10 +19,15 @@ export const deliveryServicesResponseSchema = z.object({
 export const deliveryCitiesResponseSchema = z.object({
   success: z.literal(true),
   data: z.object({
-    cities: z.array(z.string()),
+    cities: z.array(z.object({
+      id: z.string().uuid(),
+      name: z.string(),
+      townships: z.array(z.object({ id: z.string().uuid(), name: z.string() })),
+    })),
   }),
 });
 
 export type DeliveryService = z.infer<typeof deliveryServiceSchema>;
 export type DeliveryServicesData = z.infer<typeof deliveryServicesResponseSchema>["data"];
 export type DeliveryCitiesData = z.infer<typeof deliveryCitiesResponseSchema>["data"];
+export type DeliveryCity = DeliveryCitiesData["cities"][number];

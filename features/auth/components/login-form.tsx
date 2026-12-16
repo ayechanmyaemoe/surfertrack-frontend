@@ -36,14 +36,14 @@ export function LoginForm() {
         {session.status === "error" && <p role="status" className="text-body-md text-muted-foreground">We couldn’t check your current session. You can try signing in again.</p>}
         <div className="space-y-2">
           <Label htmlFor="login-email">Email</Label>
-          <Input id="login-email" type="email" autoComplete="username" required disabled={disabled} aria-invalid={!!errors.email} aria-describedby={errors.email ? "login-email-error" : undefined} className="h-11" {...register("email")} />
+          <Input id="login-email" type="email" autoComplete="username" required disabled={disabled} aria-invalid={!!errors.email} aria-describedby={errors.email ? "login-email-error" : undefined} className="h-11" {...register("email")} placeholder="Enter email..." />
           {errors.email && <p id="login-email-error" role="alert" className="text-body-sm text-destructive">{errors.email.message}</p>}
         </div>
         <div className="space-y-2">
           <Label htmlFor="login-password">Password</Label>
           <div className="relative">
-            <Input id="login-password" type={visible ? "text" : "password"} autoComplete="current-password" required disabled={disabled} aria-invalid={!!errors.password} aria-describedby={errors.password ? "login-password-error" : undefined} className="h-11 pr-12" {...register("password")} />
-            <Button type="button" variant="ghost" size="icon" className="absolute top-1.5 right-1.5" disabled={disabled} aria-label={visible ? "Hide password" : "Show password"} aria-pressed={visible} onClick={() => setVisible(!visible)}>{visible ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}</Button>
+            <Input id="login-password" type={visible ? "text" : "password"} autoComplete="current-password" required disabled={disabled} aria-invalid={!!errors.password} aria-describedby={errors.password ? "login-password-error" : undefined} className="h-11 pr-12" {...register("password")} placeholder="Enter password..." />
+            <Button type="button" variant="ghost" size="icon" className="absolute top-0.5 right-1.5 hover:bg-transparent" disabled={disabled} aria-label={visible ? "Hide password" : "Show password"} aria-pressed={visible} onClick={() => setVisible(!visible)}>{visible ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}</Button>
           </div>
           {errors.password && <p id="login-password-error" role="alert" className="text-body-sm text-destructive">{errors.password.message}</p>}
         </div>

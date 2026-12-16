@@ -154,18 +154,6 @@ export function SellerSidebar({ onNavigate }: { onNavigate?: () => void }) {
       </nav>
 
       <div className="px-3 pb-4">
-        <div className="rounded-xl border border-[#334668] bg-[#24396B] p-3">
-          <div className="flex items-start gap-2">
-            <Sparkles aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-[#34D399]" />
-            <div className="flex flex-col gap-1">
-              <p className="text-[13px] font-semibold text-white">Prototype</p>
-              <p className="text-[11px] leading-relaxed text-[#D1D5DB]">
-                Demo data only. Parcel updates are not saved to a live carrier system.
-              </p>
-            </div>
-          </div>
-        </div>
-
         <div className="mt-3 border-t border-white/10 pt-3">
           <Button
             type="button"
@@ -175,10 +163,10 @@ export function SellerSidebar({ onNavigate }: { onNavigate?: () => void }) {
               void logout();
             }}
             disabled={isPending}
-            className="w-full justify-start gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-semibold text-white hover:bg-[#F1F5F9] hover:text-[#1B2F5A] disabled:opacity-60"
+            className="w-full justify-start gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-semibold text-red-400 hover:bg-white/10 hover:text-red-400 disabled:opacity-60"
           >
             <LogOut aria-hidden="true" className="size-4 shrink-0" />
-            <span className="min-w-0 flex-1 truncate text-left">Sign out</span>
+            <span className="min-w-0 flex-1 truncate text-left">Logout</span>
           </Button>
         </div>
       </div>
