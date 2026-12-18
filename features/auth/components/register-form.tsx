@@ -79,6 +79,7 @@ export function RegisterForm() {
               type={showPassword ? "text" : "password"}
               autoComplete="new-password"
               required
+              placeholder="Enter password"
               disabled={registration.isPending}
               aria-invalid={!!errors.password}
               aria-describedby={`password-hint${errors.password ? " password-error" : ""}`}
@@ -123,6 +124,7 @@ export function RegisterForm() {
               type={showConfirmation ? "text" : "password"}
               autoComplete="new-password"
               required
+              placeholder="Type your password again"
               disabled={registration.isPending}
               aria-invalid={!!errors.confirmPassword}
               aria-describedby={
@@ -165,7 +167,7 @@ export function RegisterForm() {
         <Button
           type="submit"
           disabled={registration.isPending}
-          className="h-11 w-full gap-2"
+          className="h-11 w-full gap-2 bg-[#3D51A3] hover:bg-[#2F3F82]"
         >
           {registration.isPending ? (
             <>

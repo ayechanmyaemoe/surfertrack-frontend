@@ -4,6 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { CreateParcelForm } from "@/features/orders/components/create-parcel-form";
 import { useAuthStore } from "@/stores/auth.store";
 
+const { createOrderMock } = vi.hoisted(() => ({ createOrderMock: vi.fn() }));
+vi.mock("@/features/orders/api/orders.api", () => ({ createOrder: createOrderMock }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
@@ -102,5 +104,50 @@ describe("create parcel location selectors", () => {
     expect((townshipSelect as HTMLSelectElement).value).toBe("");
     expect(screen.queryByText("Select township.")).toBeNull();
     expect(within(townshipSelect).getByRole("option", { name: "Tamwe" })).toBeTruthy();
+  });
+
+  it("shows loading feedback while providers are fetched for the selected township", async () => {
+    let resolveServices!: (response: Response) => void;
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/delivery/cities")) {
+        return Promise.resolve(jsonResponse({ cities: locations }));
+      }
+      if (url.includes("/delivery/services")) {
+        return new Promise<Response>(resolve => {
+          resolveServices = resolve;
+        });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    }));
+
+    const user = userEvent.setup();
+    render(<CreateParcelForm />);
+    const townshipSelect = screen.getByLabelText("Township");
+    await waitFor(() => expect(within(townshipSelect).getByRole("option", { name: "Bahan" })).toBeTruthy());
+    await user.selectOptions(townshipSelect, "Bahan");
+
+    const loadingMessage = await screen.findByText("Loading delivery providers…");
+    expect(loadingMessage.closest('[role="status"]')).toBeTruthy();
+    resolveServices(jsonResponse({ city: "yangon", services: [] }));
+    expect(await screen.findByText(/No providers with an assigned operator/)).toBeTruthy();
+  });
+
+  it("shows parcel creation errors in an accessible dialog", async () => {
+    const user = userEvent.setup();
+    createOrderMock.mockRejectedValueOnce(new Error("Please try again."));
+    render(<CreateParcelForm />);
+
+    await user.type(screen.getByLabelText("Recipient name"), "Test recipient");
+    await user.type(screen.getByLabelText("Phone number"), "09123456789");
+    await user.selectOptions(screen.getByLabelText("Township"), "Bahan");
+    await screen.findByText("Bahan Express");
+    await user.type(screen.getByLabelText("Delivery address"), "Test address");
+    await user.click(screen.getByRole("button", { name: "Create parcel" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Couldn’t create parcel" });
+    expect(within(dialog).getByText("Please try again.")).toBeTruthy();
+    await user.click(within(dialog).getByRole("button", { name: "Got it" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

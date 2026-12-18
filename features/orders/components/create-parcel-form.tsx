@@ -4,11 +4,12 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, useWatch, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Plus, ShieldCheck, Truck } from "lucide-react";
+import { AlertCircle, LoaderCircle, Plus, ShieldCheck, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Dialog } from "radix-ui";
 import Link from "next/link";
 import { ApiError } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
@@ -49,6 +50,7 @@ export function CreateParcelForm() {
   const router = useRouter();
   const user = useAuthStore((state) => state.user);
   const [profileError, setProfileError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [providerId, setProviderId] = useState<string | null>(null);
   const { data: citiesData, isLoading: citiesLoading, error: citiesError } = useDeliveryCities();
   const cities = useMemo(() => citiesData?.cities ?? [], [citiesData]);
@@ -87,7 +89,7 @@ export function CreateParcelForm() {
     [townships, townshipValue],
   );
   const cityKey = cityValue ? cityValue.toLowerCase() : null;
-  const { data: servicesData, error: servicesError } = useDeliveryServices(cityKey, selectedTownship?.id ?? null);
+  const { data: servicesData, isLoading: servicesLoading, error: servicesError } = useDeliveryServices(cityKey, selectedTownship?.id ?? null);
 
   const services = useMemo(() => servicesData?.services ?? [], [servicesData]);
   const selected = useMemo<DeliveryService | null>(() => {
@@ -113,8 +115,9 @@ export function CreateParcelForm() {
 
   const onSubmit = async (values: CreateParcelFormValues) => {
     setProfileError(null);
+    setSubmitError(null);
     if (!selected || !cityKey) {
-      alert("Please select a delivery provider.");
+      setSubmitError("Please select a delivery provider.");
       return;
     }
     const senderName = user?.fullName?.trim();
@@ -154,9 +157,9 @@ export function CreateParcelForm() {
     } catch (error) {
       console.error("Error creating order:", error);
       const message = error instanceof ApiError && error.code === "OPERATOR_NOT_AVAILABLE"
-        ? "This delivery provider does not have an assigned operator yet. Please select another provider."
+        ? `${selected.name} is not currently connected to an operator account. Please select another provider or contact support.`
         : error instanceof Error ? error.message : "An unexpected error occurred.";
-      alert(message);
+      setSubmitError(message);
     }
   };
 
@@ -364,10 +367,17 @@ export function CreateParcelForm() {
         <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5">
           <StepHeader number="03" title="Delivery provider" subtitle={subtitle} />
           <div className="mt-4 space-y-2">
-            {servicesError ? (
+            {servicesLoading ? (
+              <p role="status" className="flex items-center gap-2 py-2 text-body-sm text-[#6B7280]">
+                <LoaderCircle aria-hidden="true" className="size-4 animate-spin text-[#3D51A3]" />
+                Loading delivery providers…
+              </p>
+            ) : servicesError ? (
               <p className="text-body-sm text-destructive">Failed to load providers.</p>
             ) : services.length === 0 ? (
-              <p className="text-body-sm text-[#6B7280]">No providers cover this township yet.</p>
+              <p className="text-body-sm text-[#6B7280]">
+                No providers with an assigned operator are available for this township yet.
+              </p>
             ) : (
               services.map(item => {
                 const active = selected?.id === item.id;
@@ -458,6 +468,33 @@ export function CreateParcelForm() {
           <p className="mt-4 text-center text-[11px] text-[#9CA3AF]">Prototype only · Changes stay in this session</p>
         </section>
       </div>
+      <Dialog.Root open={submitError !== null} onOpenChange={open => !open && setSubmitError(null)}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-40 bg-[#111827]/45 backdrop-blur-[2px]" />
+          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100%_-_2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-[#E5E7EB] bg-white p-6 shadow-[0_20px_60px_rgba(17,24,39,0.2)] focus:outline-none">
+            <div className="flex items-start gap-4">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#FEF2F2] text-[#DC2626]">
+                <AlertCircle aria-hidden="true" className="size-5" />
+              </span>
+              <div className="min-w-0 pt-0.5">
+                <Dialog.Title className="text-base font-semibold text-[#1B2F5A]">
+                  Couldn’t create parcel
+                </Dialog.Title>
+                <Dialog.Description className="mt-2 text-sm leading-6 text-[#596579]">
+                  {submitError}
+                </Dialog.Description>
+              </div>
+            </div>
+            <div className="mt-6 flex justify-end">
+              <Dialog.Close asChild>
+                <Button type="button" variant="brand" onClick={() => setSubmitError(null)}>
+                  Got it
+                </Button>
+              </Dialog.Close>
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
     </form>
   );
 }

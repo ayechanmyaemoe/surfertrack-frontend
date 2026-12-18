@@ -143,7 +143,7 @@ function ProfileEditor({ user }: { user: AuthUser }) {
             {update.success && (
               <p
                 role="status"
-                className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm font-medium"
+                className="rounded-lg border border-success/15 bg-success/10 px-4 py-3 text-sm font-medium"
               >
                 Profile saved successfully.
               </p>
@@ -184,7 +184,7 @@ function ProfileEditor({ user }: { user: AuthUser }) {
               )}
             </div>
 
-            <Button type="submit" disabled={update.isPending || !isDirty}>
+            <Button type="submit" disabled={update.isPending || !isDirty} className={isDirty ? "bg-[#3D51A3] hover:bg-[#2F3F82]" : ""}>
               {update.isPending ? "Saving..." : "Save changes"}
             </Button>
           </form>
