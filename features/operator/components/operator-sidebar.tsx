@@ -61,7 +61,10 @@ export function OperatorSidebar({
 
       <nav
         aria-label="Operator navigation"
-        className={cn("flex flex-1 flex-col gap-6 overflow-y-auto pb-4", collapsed ? "px-2" : "px-3")}
+        className={cn(
+          "flex flex-1 flex-col gap-6 overflow-y-auto pb-4 [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-white/25 [&::-webkit-scrollbar-track]:bg-transparent",
+          collapsed ? "px-2" : "px-3",
+        )}
       >
         {navigationSections.map((section) => (
           <section key={section.title} className="flex flex-col gap-1">

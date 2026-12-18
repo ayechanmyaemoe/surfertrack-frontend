@@ -1,2 +1,5 @@
 import { OperatorReports } from "@/features/operator/components/operator-reports";
-export default function Page() { return <OperatorReports />; }
+export const instant = false;
+export default function Page() {
+  return <OperatorReports />;
+}

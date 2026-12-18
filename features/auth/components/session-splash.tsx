@@ -8,7 +8,7 @@ export function SessionSplash() {
       aria-busy="true"
       className="relative flex min-h-screen flex-col items-center justify-center gap-8 overflow-hidden bg-[#1B2F5A] px-6 py-12"
     >
-      <div className="relative flex items-center rounded-2xl px-6 py-3 shadow-[0_16px_40px_rgba(9,20,45,0.35)]">
+      <div className="relative flex items-center rounded-2xl bg-[#1B2F5A] px-6 py-3">
         <Image
           src="/images/logo_white.png"
           alt="SURFERTrack"
@@ -21,13 +21,10 @@ export function SessionSplash() {
       </div>
 
       <div className="relative flex flex-col items-center gap-4 text-center">
-        <span
-          aria-hidden="true"
-          className="relative flex size-12 items-center justify-center"
-        >
-          <span className="absolute inset-0 rounded-full border-[3px] border-white/15" />
-          <span className="absolute inset-0 rounded-full border-[3px] border-transparent border-t-white motion-safe:animate-spin" />
-          <span className="size-2.5 rounded-full bg-white/80" />
+        <span aria-hidden="true" className="flex h-8 items-center gap-2">
+          <span className="size-2.5 rounded-full bg-[#F04444] motion-safe:animate-bounce [animation-delay:-0.3s]" />
+          <span className="size-2.5 rounded-full bg-white/70 motion-safe:animate-bounce [animation-delay:-0.15s]" />
+          <span className="size-2.5 rounded-full bg-white motion-safe:animate-bounce" />
         </span>
         <div className="space-y-1.5">
           <p className="text-[15px] font-semibold text-white">

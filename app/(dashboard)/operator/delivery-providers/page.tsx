@@ -1,2 +1,5 @@
 import { DeliveryProviders } from "@/features/operator/components/delivery-providers";
-export default function DeliveryProvidersPage() { return <DeliveryProviders />; }
+export const instant = false;
+export default function DeliveryProvidersPage() {
+  return <DeliveryProviders />;
+}
