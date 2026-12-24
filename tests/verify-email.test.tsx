@@ -3,24 +3,43 @@ import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { VerifyEmailPanel } from "@/features/auth/components/verify-email-panel";
+import { useAuthStore } from "@/stores/auth.store";
+
+const { replace } = vi.hoisted(() => ({ replace: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
+const verifiedUser = {
+  id: "550e8400-e29b-41d4-a716-446655440000",
+  role: "SME",
+  fullName: null,
+  phone: null,
+  email: "seller@example.test",
+  businessName: null,
+  pickupAddress: null,
+  operationTownshipId: null,
+  businessType: null,
+};
+const verifiedResponse = () => new Response(JSON.stringify({ success: true, data: { user: verifiedUser } }));
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   window.history.replaceState(null, "", "/");
+  useAuthStore.setState({ user: null, status: "loading", revision: 0 });
+  vi.clearAllMocks();
 });
 
 it("verifies a fragment token once in StrictMode and removes it from the URL", async () => {
   const token = "a".repeat(43);
   window.history.replaceState(null, "", `/verify-email#token=${token}`);
-  const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ success: true, data: { message: "Verified" } })));
+  const fetchMock = vi.fn().mockResolvedValue(verifiedResponse());
   vi.stubGlobal("fetch", fetchMock);
   render(<StrictMode><VerifyEmailPanel /></StrictMode>);
   expect(fetchMock).not.toHaveBeenCalled();
   await userEvent.dblClick(screen.getByRole("button", { name: "Verify my email" }));
   expect(await screen.findByText(/Your email is verified/)).toBeTruthy();
   expect(fetchMock).toHaveBeenCalledTimes(1);
-  expect(fetchMock).toHaveBeenCalledWith("http://localhost:4000/api/auth/verify-email", expect.objectContaining({ body: JSON.stringify({ token }) }));
+  expect(fetchMock).toHaveBeenCalledWith("/api/session/verify-email", expect.objectContaining({ body: JSON.stringify({ token }) }));
+  expect(replace).toHaveBeenCalledWith("/complete-profile");
   expect(window.location.hash).toBe("");
 });
 
@@ -45,7 +64,7 @@ it("handles expired tokens with resend recovery", async () => {
 it("can retry a connection failure using the token held in memory", async () => {
   window.history.replaceState(null, "", `/verify-email#token=${"c".repeat(43)}`);
   const fetchMock = vi.fn().mockRejectedValueOnce(new TypeError("network"))
-    .mockResolvedValueOnce(new Response(JSON.stringify({ success: true, data: { message: "Verified" } })));
+    .mockResolvedValueOnce(verifiedResponse());
   vi.stubGlobal("fetch", fetchMock);
   render(<VerifyEmailPanel />);
   await userEvent.click(screen.getByRole("button", { name: "Verify my email" }));

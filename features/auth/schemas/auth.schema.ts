@@ -30,10 +30,14 @@ export type ResetPasswordValues = z.infer<typeof resetPasswordSchema>;
 
 export const authUserSchema = z.object({
   id: z.string().uuid(),
-  role: z.enum(["SME", "OPERATOR", "RIDER"]),
+  role: z.enum(["SME", "OPERATOR", "RIDER", "ADMIN"]),
   fullName: z.string().nullable(),
   phone: z.string().nullable(),
   email: z.string().email().nullable().optional(),
   providerId: z.string().uuid().nullable().optional(),
   provider: z.object({ id: z.string().uuid(), name: z.string(), isActive: z.boolean() }).nullable().optional(),
+  businessName: z.string().nullable().optional(),
+  pickupAddress: z.string().nullable().optional(),
+  operationTownshipId: z.string().uuid().nullable().optional(),
+  businessType: z.string().nullable().optional(),
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { Search, ShieldCheck } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useParcelStatus } from "../hooks/use-parcel-status";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,10 +15,31 @@ import {
 
 const sampleCodes = ["PO1B2C3D4E5F67890"];
 
+function subscribeToLocation(callback: () => void) {
+  window.addEventListener("popstate", callback);
+  return () => window.removeEventListener("popstate", callback);
+}
+
+function getLocationSearch() {
+  return window.location.search;
+}
+
+function getServerSearch() {
+  return "";
+}
+
 export function ParcelTracking() {
   const { result, state, error, track } = useParcelStatus();
-  const [code, setCode] = useState("");
+  const [editedCode, setEditedCode] = useState<string | null>(null);
+  const search = useSyncExternalStore(subscribeToLocation, getLocationSearch, getServerSearch);
+  const initialCode = new URLSearchParams(search).get("orderCode") ?? "";
+  const code = editedCode ?? initialCode;
   const isLoading = state === "loading";
+
+  useEffect(() => {
+    if (!initialCode) return;
+    void track(initialCode);
+  }, [initialCode, track]);
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -55,7 +76,7 @@ export function ParcelTracking() {
                   id="tracking-code"
                   name="trackingCode"
                   value={code}
-                  onChange={(e) => setCode(e.target.value)}
+                  onChange={(e) => setEditedCode(e.target.value)}
                   placeholder="e.g. PO1B2C3D4E5F67890"
                   autoComplete="off"
                   spellCheck={false}

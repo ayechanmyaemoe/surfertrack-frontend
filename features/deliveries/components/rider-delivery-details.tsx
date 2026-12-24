@@ -52,7 +52,7 @@ export function RiderDeliveryDetails({ id }: { id: string }) {
             </div>
             <p className="flex items-start gap-2 text-sm"><MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" /><span className="min-w-0 break-words">{item.order.deliveryAddress}<br /><span className="text-muted-foreground">{item.order.township}</span></span></p>
             {item.order.deliveryInstructions && <p className="flex items-start gap-2 rounded-lg bg-muted/60 p-3 text-sm"><StickyNote aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" /><span className="min-w-0 whitespace-pre-wrap break-words">{item.order.deliveryInstructions}</span></p>}
-            <p className="flex items-center justify-between gap-3 rounded-lg bg-muted/60 p-3 text-sm"><span className="flex items-center gap-2 text-muted-foreground"><Banknote aria-hidden="true" className="size-4" />Cash on delivery</span><span className="font-semibold">COD: {formatParcelDecimal(item.order.codAmount)} {item.order.currency}</span></p>
+            <p className="flex items-center justify-between gap-3 rounded-lg bg-muted/60 p-3 text-sm"><span className="flex items-center gap-2 text-muted-foreground"><Banknote aria-hidden="true" className="size-4" />Total to collect</span><span className="font-semibold">{item.order.amountDueOnDelivery == null ? "Unavailable" : `${formatParcelDecimal(item.order.amountDueOnDelivery)} ${item.order.currency}`}</span></p>
           </section>
 
           <DeliveryActions assignment={item} />

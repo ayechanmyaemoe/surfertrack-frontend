@@ -1,10 +1,14 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { ApiError } from "@/lib/api-client";
+import { useAuthStore } from "@/stores/auth.store";
 import { verifyEmail } from "../api/auth.api";
+import { userLandingRoute } from "../role-routes";
 
 export function useVerifyEmail() {
+  const router = useRouter();
   const token = useRef<string | null>(null);
   const locked = useRef(false);
   const [status, setStatus] = useState<"ready" | "pending" | "success" | "error">("ready");
@@ -27,9 +31,11 @@ export function useVerifyEmail() {
     setStatus("pending");
     setError(null);
     try {
-      await verifyEmail(token.current);
+      const user = await verifyEmail(token.current);
+      useAuthStore.getState().setUser(user);
       token.current = null;
       setStatus("success");
+      router.replace(userLandingRoute(user));
     } catch (cause) {
       if (cause instanceof ApiError && cause.code === "INVALID_VERIFICATION_TOKEN") {
         token.current = null;

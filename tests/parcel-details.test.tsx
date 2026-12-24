@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ParcelDetailsContent } from "@/features/parcels/components/parcel-details-content";
 import { ParcelDetailsView } from "@/features/parcels/components/parcel-details-view";
+import { createParcelReceiptHtml } from "@/features/parcels/lib/parcel-receipt";
 
 const orderId = "3d0f2b7c-8a51-4c62-9f10-5b6c7d8e9f00";
 const orderCode = "POAABBCCDDEEFF0011";
@@ -25,6 +26,9 @@ const detailPayload = {
     parcelWeight: "1.0",
     parcelWeightUnit: "kg",
     codAmount: "1000",
+    paymentStatus: "COD",
+    paidAmount: "0",
+    amountDueOnDelivery: "4500",
     currency: "MMK",
     senderName: "May Boutique",
     deliveryInstructions: null,
@@ -76,6 +80,7 @@ function stubParcelApi() {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
@@ -99,6 +104,9 @@ describe("Parcel details content", () => {
         weight="1.0 kg"
         deliveryFee="3,500 MMK"
         codAmount="1,000 MMK"
+        paymentStatus="PRE_PAID"
+        paidAmount="2,000 MMK"
+        amountDueOnDelivery="6,500 MMK"
         assignedRider="Unassigned"
       />,
     );
@@ -117,6 +125,8 @@ describe("Parcel details content", () => {
     expect(screen.getByText("3,500 MMK")).toBeTruthy();
     expect(screen.getByText("Unassigned")).toBeTruthy();
     expect(screen.getByRole("link", { name: /Preview public tracking/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Preview public tracking/ }).getAttribute("href"))
+      .toBe("/seller/tracking?orderCode=PKG-1050");
   });
 
   it("copies the order code to the clipboard", async () => {
@@ -126,6 +136,136 @@ describe("Parcel details content", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Copy order code" }));
     expect(writeText).toHaveBeenCalledWith("PKG-1050");
+  });
+
+  it("downloads a printable PNG receipt with the parcel details", async () => {
+    let downloadedBlob: Blob | undefined;
+    const createObjectURL = vi.fn((blob: Blob) => {
+      downloadedBlob = blob;
+      return "blob:parcel-receipt";
+    });
+    const revokeObjectURL = vi.fn();
+    const NativeURL = URL;
+    class TestURL extends NativeURL {
+      static createObjectURL = createObjectURL;
+      static revokeObjectURL = revokeObjectURL;
+    }
+    vi.stubGlobal("URL", TestURL);
+    const gradient = { addColorStop: vi.fn() } as CanvasGradient;
+    const drawnText: string[] = [];
+    const canvasContext = {
+      measureText: (text: string) => ({ width: text.length * 10 }),
+      fillRect: vi.fn(),
+      strokeRect: vi.fn(),
+      createLinearGradient: vi.fn(() => gradient),
+      fillText: vi.fn((text: string) => drawnText.push(text)),
+      beginPath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      stroke: vi.fn(),
+    } as unknown as CanvasRenderingContext2D;
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(canvasContext);
+    vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((callback) => {
+      callback(new Blob(["receipt image"], { type: "image/png" }));
+    });
+    let downloadedFilename = "";
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      downloadedFilename = this.download;
+    });
+
+    render(
+      <ParcelDetailsContent
+        orderCode="PKG-1050"
+        createdAt="2026-12-17T10:00:00.000Z"
+        deliveryService="Shwe Express"
+        pickupName="May Boutique"
+        recipientName="Aye Chan"
+        deliveryAddress="12 Main Street, Bahan"
+        deliveryPhone="09123456789"
+        paymentStatus="PRE_PAID"
+        codAmount="1,000 MMK"
+        paidAmount="200 MMK"
+        deliveryFee="3,500 MMK"
+        amountDueOnDelivery="4,300 MMK"
+      />,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Download Receipt PNG" }));
+
+    expect(createObjectURL).toHaveBeenCalledOnce();
+    expect(click).toHaveBeenCalledOnce();
+    expect(downloadedFilename).toBe("PKG-1050-receipt.png");
+    expect(downloadedBlob?.type).toBe("image/png");
+    expect(drawnText).toContain("May Boutique");
+    expect(drawnText).toContain("Order receipt");
+    expect(drawnText).toContain("Total due on delivery");
+    expect(drawnText).toContain("Aye Chan");
+    expect(drawnText).toContain("1,000 MMK");
+    expect(drawnText).toContain("Pre-paid");
+    expect(drawnText).toContain("200 MMK");
+    expect(drawnText).toContain("4,300 MMK");
+    expect(drawnText).not.toContain("SURFERTRACK");
+    expect(drawnText).toContain("3,500 MMK");
+    expect(screen.getByRole("button", { name: "Download Receipt PNG" })).toBeTruthy();
+  });
+
+  it("downloads the parcel QR as a PNG named after the order code", async () => {
+    let downloadedBlob: Blob | undefined;
+    const createObjectURL = vi.fn((blob: Blob) => {
+      downloadedBlob = blob;
+      return "blob:parcel-qr";
+    });
+    const NativeURL = URL;
+    class TestURL extends NativeURL {
+      static createObjectURL = createObjectURL;
+      static revokeObjectURL = vi.fn();
+    }
+    vi.stubGlobal("URL", TestURL);
+    let downloadedFilename = "";
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      downloadedFilename = this.download;
+    });
+
+    render(
+      <ParcelDetailsContent
+        orderCode="POAABBCCDDEEFF0011"
+        qrImageDataUrl="data:image/png;base64,ZmFrZS1xci1jb2Rl"
+      />,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Download QR" }));
+
+    expect(createObjectURL).toHaveBeenCalledOnce();
+    expect(downloadedFilename).toBe("POAABBCCDDEEFF0011.png");
+    expect(downloadedBlob?.type).toBe("image/png");
+    expect(downloadedBlob?.size).toBeGreaterThan(0);
+  });
+
+  it("renders an escaped customer order receipt without rider-only QR information", () => {
+    const receiptHtml = createParcelReceiptHtml({
+      orderCode: "<PKG-1050>",
+      createdAt: "2026-12-17T10:00:00.000Z",
+      deliveryService: "Shwe Express",
+      senderName: "May Boutique",
+      recipientName: "Aye Chan",
+      deliveryAddress: "12 Main Street, Bahan",
+      deliveryPhone: "09123456789",
+      paymentStatus: "PRE_PAID",
+      codAmount: "1,000 MMK",
+      paidAmount: "200 MMK",
+      deliveryFee: "3,500 MMK",
+      amountDueOnDelivery: "4,300 MMK",
+    });
+
+    expect(receiptHtml).toContain("&lt;PKG-1050&gt;");
+    expect(receiptHtml).toContain("May Boutique");
+    expect(receiptHtml).toContain("Order receipt");
+    expect(receiptHtml).toContain("Aye Chan");
+    expect(receiptHtml).toContain("Total due on delivery");
+    expect(receiptHtml).toContain("Pre-paid");
+    expect(receiptHtml).toContain("4,300 MMK");
+    expect(receiptHtml).not.toContain("SURFERTRACK");
+    expect(receiptHtml).not.toContain("data:image/png;base64");
   });
 });
 

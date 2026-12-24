@@ -11,13 +11,38 @@ import { useAuthStore } from "@/stores/auth.store";
 const { replace } = vi.hoisted(() => ({ replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }), usePathname: () => "/operator/riders" }));
 const reply = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status });
-const profile = (role: "SME" | "OPERATOR" | "RIDER") => ({ id: "550e8400-e29b-41d4-a716-446655440000", role, fullName: null, phone: null });
+const profile = (role: "SME" | "OPERATOR" | "RIDER") => ({
+ id: "550e8400-e29b-41d4-a716-446655440000",
+ role,
+ fullName: "Test Account",
+ phone: "09123456789",
+ ...(role === "SME" ? {
+  businessName: "Test Shop",
+  pickupAddress: "1 Market Street",
+  operationTownshipId: "650e8400-e29b-41d4-a716-446655440000",
+  businessType: "Fashion and accessories",
+ } : {}),
+});
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.clearAllMocks(); useAuthStore.setState({ user: null, status: "loading", revision: 0 }); window.history.replaceState(null, "", "/"); });
 it.each([ ["SME", "/seller"], ["OPERATOR", "/operator"], ["RIDER", "/rider"] ] as const)("routes %s after trusted login", async (role, route) => {
  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply({ success: true, data: { user: profile(role) } })));
  const { result } = renderHook(() => useLogin());
  await act(async () => result.current.login({ email: "person@example.com", password: "password" }));
  expect(replace).toHaveBeenCalledWith(route);
+});
+it("routes an incomplete verified SME to profile completion after login", async () => {
+ const incomplete = { ...profile("SME"), businessName: null, pickupAddress: null, operationTownshipId: null, businessType: null };
+ vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply({ success: true, data: { user: incomplete } })));
+ const { result } = renderHook(() => useLogin());
+ await act(async () => result.current.login({ email: "person@example.com", password: "password" }));
+ expect(replace).toHaveBeenCalledWith("/complete-profile");
+});
+it("does not render a workspace until required profile details are complete", async () => {
+ const incomplete = { ...profile("SME"), businessName: null, pickupAddress: null, operationTownshipId: null, businessType: null };
+ vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply({ success: true, data: { user: incomplete } })));
+ render(<RoleGuard role="SME"><p>Private seller workspace</p></RoleGuard>);
+ await waitFor(() => expect(replace).toHaveBeenCalledWith("/complete-profile"));
+ expect(screen.queryByText("Private seller workspace")).toBeNull();
 });
 it.each(["SME", "RIDER", "OPERATOR"] as const)("verifies backend identity before rendering %s", async (role) => {
  useAuthStore.getState().setUser(profile("OPERATOR"));

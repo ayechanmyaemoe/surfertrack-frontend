@@ -81,6 +81,8 @@ export function loginErrorMessage(error: unknown): string {
       return "Verify your email before signing in. You can request a new verification link below.";
     if (error.code === "ACCOUNT_DEACTIVATED")
       return "This Rider account is inactive. Contact your Operator to reactivate it.";
+    if (error.code === "ACCOUNT_SUSPENDED")
+      return "This account is suspended. Contact an administrator for assistance.";
     if (error.status === 401)
       return "Your email or password is incorrect. Please try again.";
     if (error.status === 400)
@@ -125,15 +127,10 @@ export async function resendVerification(email: string): Promise<void> {
   if (!result.success) throw new ApiError(502, "INVALID_RESPONSE");
 }
 
-export async function verifyEmail(token: string): Promise<void> {
-  const schema = z.object({
-    success: z.literal(true),
-    data: z.object({ message: z.string() }),
-  });
-  const result = schema.safeParse(
-    await postJson("/api/auth/verify-email", { token }),
-  );
+export async function verifyEmail(token: string) {
+  const result = sessionSchema.safeParse(await postSessionJson("verify-email", { token }));
   if (!result.success) throw new ApiError(502, "INVALID_RESPONSE");
+  return result.data.data.user;
 }
 
 export function resendVerificationErrorMessage(error: unknown): string {

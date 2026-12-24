@@ -40,6 +40,7 @@ function jsonResponse(data: unknown) {
 
 describe("create parcel location selectors", () => {
   beforeEach(() => {
+    createOrderMock.mockReset();
     useAuthStore.getState().setUser({
       id: "770e8400-e29b-41d4-a716-446655440000",
       role: "SME",
@@ -149,5 +150,53 @@ describe("create parcel location selectors", () => {
     expect(within(dialog).getByText("Please try again.")).toBeTruthy();
     await user.click(within(dialog).getByRole("button", { name: "Got it" }));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("submits a pre-paid amount and displays the actual amount due at delivery", async () => {
+    const user = userEvent.setup();
+    createOrderMock.mockResolvedValueOnce({ data: { id: "order-id" } });
+    render(<CreateParcelForm />);
+
+    await user.type(screen.getByLabelText("Recipient name"), "Test recipient");
+    await user.type(screen.getByLabelText("Phone number"), "09123456789");
+    await user.selectOptions(screen.getByLabelText("Township"), "Bahan");
+    await screen.findByText("Bahan Express");
+    await user.type(screen.getByLabelText("Delivery address"), "Test address");
+    await user.clear(screen.getByLabelText("Order amount"));
+    await user.type(screen.getByLabelText("Order amount"), "5000");
+    await user.click(screen.getByRole("radio", { name: /Pre-paid/ }));
+    await user.type(screen.getByLabelText("Amount already paid"), "2000");
+
+    expect(screen.getByText("6,000 MMK")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Create parcel" }));
+
+    await waitFor(() => expect(createOrderMock).toHaveBeenCalledWith(expect.objectContaining({
+      codAmount: "5000.00",
+      paymentStatus: "PRE_PAID",
+      paidAmount: "2000.00",
+    })));
+  });
+
+  it("uses only the delivery fee as due when the order is fully paid", async () => {
+    const user = userEvent.setup();
+    createOrderMock.mockResolvedValueOnce({ data: { id: "order-id" } });
+    render(<CreateParcelForm />);
+
+    await user.type(screen.getByLabelText("Recipient name"), "Test recipient");
+    await user.type(screen.getByLabelText("Phone number"), "09123456789");
+    await user.selectOptions(screen.getByLabelText("Township"), "Bahan");
+    await screen.findByText("Bahan Express");
+    await user.type(screen.getByLabelText("Delivery address"), "Test address");
+    await user.clear(screen.getByLabelText("Order amount"));
+    await user.type(screen.getByLabelText("Order amount"), "5000");
+    await user.click(screen.getByRole("radio", { name: /Fully paid/ }));
+
+    expect(screen.getAllByText("3,000 MMK").length).toBeGreaterThan(0);
+    await user.click(screen.getByRole("button", { name: "Create parcel" }));
+    await waitFor(() => expect(createOrderMock).toHaveBeenCalledWith(expect.objectContaining({
+      codAmount: "5000.00",
+      paymentStatus: "FULL_PAID",
+    })));
+    expect(createOrderMock.mock.calls[0][0]).not.toHaveProperty("paidAmount");
   });
 });

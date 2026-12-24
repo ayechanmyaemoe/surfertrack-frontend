@@ -24,7 +24,7 @@ export const operatorOrderSchema = z.object({
   id: z.string().uuid(), orderCode: z.string(), ownerId: z.string().uuid(),
   recipientName: z.string(), phoneNumber: z.string(), township: z.string(), deliveryAddress: z.string(),
   senderName: z.string(), parcelWeight: decimal, parcelWeightUnit: z.literal("kg"),
-  codAmount: decimal, currency: z.string(), status: z.string(),
+  codAmount: decimal, amountDueOnDelivery: decimal.nullable().optional(), currency: z.string(), status: z.string(),
   hasIncident: z.boolean(),
   createdAt: z.iso.datetime(), updatedAt: z.iso.datetime(), deliveryInstructions: z.string().nullable(),
   owner: personSchema.extend({ phone: z.string().nullable() }),

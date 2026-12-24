@@ -1,6 +1,6 @@
 "use client";
 
-import { roleRoutes } from "../role-routes";
+import { userLandingRoute } from "../role-routes";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ApiError } from "@/lib/api-client";
@@ -26,7 +26,7 @@ export function useLogin() {
       const user = await loginAccount(values);
       if (useAuthStore.getState().revision !== revision) return;
       useAuthStore.getState().setUser(user);
-      router.replace(roleRoutes[user.role]);
+      router.replace(userLandingRoute(user));
     } catch (cause) {
       if (useAuthStore.getState().revision === revision) useAuthStore.getState().clearUser();
       setError(loginErrorMessage(cause));

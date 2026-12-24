@@ -7,7 +7,7 @@ import { z } from "zod";
 import { profileUpdateSchema } from "@/features/profile/schemas/profile.schema";
 import { authUserSchema } from "../schemas/auth.schema";
 import { loginSchema } from "../schemas/auth.schema";
-import { currentProfile, exchangeTokens, expressAuth, SessionError, type Tokens } from "./express-auth";
+import { currentProfile, exchangeTokens, expressAuth, SessionError, tokenSchema, type Tokens } from "./express-auth";
 
 export const cookieNames = { access: "parcelops_access", refresh: "parcelops_refresh" };
 const cookiePath = "/api/session";
@@ -50,6 +50,13 @@ function errorResponse(cause: unknown) {
   const error = cause instanceof SessionError ? cause : new SessionError(503, "SERVICE_UNAVAILABLE");
   const response = json({ success: false, error: { code: error.code, message: "The authentication request could not be completed." } }, error.status);
   return error.status === 401 || error.code === "EMAIL_NOT_VERIFIED" ? clearCookies(response) : response;
+}
+
+function diagnosticErrorCode(error: unknown) {
+  if (typeof error !== "object" || error === null || !("code" in error)) return undefined;
+  return typeof error.code === "string" && /^[A-Z0-9_]{1,40}$/.test(error.code)
+    ? error.code
+    : undefined;
 }
 
 async function rotate(refreshToken: string) {
@@ -114,6 +121,24 @@ export async function loginSession(request: NextRequest) {
     const credentials = loginSchema.safeParse(body);
     if (!credentials.success) throw new SessionError(400, "VALIDATION_ERROR");
     const tokens = await exchangeTokens("/api/auth/login", credentials.data);
+    const user = await currentProfile(tokens.accessToken);
+    if (user.id !== tokens.user.id) throw new SessionError(502, "INVALID_RESPONSE");
+    return writeCookies(json({ success: true, data: { user } }), tokens);
+  } catch (error) { return errorResponse(error); }
+}
+
+export async function verifyEmailSession(request: NextRequest) {
+  try {
+    guard(request);
+    const text = await request.text();
+    if (text.length > 16384) throw new SessionError(413, "INVALID_REQUEST");
+    let body: unknown;
+    try { body = JSON.parse(text); } catch { throw new SessionError(400, "VALIDATION_ERROR"); }
+    const input = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/) }).strict().safeParse(body);
+    if (!input.success) throw new SessionError(400, "VALIDATION_ERROR");
+    const tokenResult = tokenSchema.safeParse(await expressAuth("/api/auth/verify-email", input.data));
+    if (!tokenResult.success) throw new SessionError(502, "INVALID_RESPONSE");
+    const tokens = tokenResult.data.data;
     const user = await currentProfile(tokens.accessToken);
     if (user.id !== tokens.user.id) throw new SessionError(502, "INVALID_RESPONSE");
     return writeCookies(json({ success: true, data: { user } }), tokens);
@@ -204,6 +229,13 @@ export async function smeDashboardSession(request: NextRequest) {
     const response = json(result);
     return session.tokens ? writeCookies(response, session.tokens) : response;
   } catch (error) {
+    if (!(error instanceof SessionError) || error.status >= 500) {
+      console.error("[sme-dashboard] Session request failed", {
+        status: error instanceof SessionError ? error.status : undefined,
+        code: error instanceof SessionError ? error.code : diagnosticErrorCode(error),
+        errorName: error instanceof Error ? error.name : typeof error,
+      });
+    }
     const response = errorResponse(error);
     return rotated && response.status !== 401 ? writeCookies(response, rotated) : response;
   }

@@ -18,6 +18,13 @@ export const tokenSchema = z.object({
 });
 export type Tokens = z.infer<typeof tokenSchema>["data"];
 
+function diagnosticCode(error: unknown) {
+  if (typeof error !== "object" || error === null || !("code" in error)) return undefined;
+  return typeof error.code === "string" && /^[A-Z0-9_]{1,40}$/.test(error.code)
+    ? error.code
+    : undefined;
+}
+
 export async function expressAuth(path: string, body?: unknown, accessToken?: string, method?: "PATCH" | "PUT"): Promise<unknown> {
   const base = new URL(process.env.EXPRESS_API_URL ?? "http://localhost:4000");
   if (!["http:", "https:"].includes(base.protocol) || base.username || base.password || base.search || base.hash) {
@@ -31,11 +38,25 @@ export async function expressAuth(path: string, body?: unknown, accessToken?: st
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: "no-store", redirect: "error", signal: AbortSignal.timeout(15000),
     });
-  } catch { throw new SessionError(503, "SERVICE_UNAVAILABLE"); }
+  } catch (error) {
+    console.error("[session-api] Express API request failed", {
+      path,
+      errorName: error instanceof Error ? error.name : typeof error,
+      errorCode: diagnosticCode(error),
+    });
+    throw new SessionError(503, "SERVICE_UNAVAILABLE");
+  }
   const payload: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const result = z.object({ error: z.object({ code: z.string() }) }).safeParse(payload);
-    const allowed = ["LOGIN_FAILED", "EMAIL_NOT_VERIFIED", "ACCOUNT_DEACTIVATED", "INVALID_REFRESH_TOKEN", "UNAUTHORIZED", "RATE_LIMITED", "VALIDATION_ERROR", "FORBIDDEN", "RIDER_INVITATION_CONFLICT", "EMAIL_DELIVERY_FAILED", "ORDER_NOT_FOUND", "OPERATOR_NOT_AVAILABLE", "RIDER_NOT_ELIGIBLE", "RIDER_NOT_FOUND", "PROVIDER_MEMBERSHIP_REQUIRED", "RIDER_PROVIDER_MEMBERSHIP_REQUIRED", "RIDER_PROFILE_INCOMPLETE", "RIDER_DEACTIVATED", "RIDER_HAS_ACTIVE_ASSIGNMENTS", "RIDER_DEACTIVATION_CONFLICT", "RIDER_REACTIVATION_CONFLICT", "PROFILE_NOT_FOUND", "CITY_PRICE_CONFLICT", "CITY_PRICE_NOT_FOUND", "PRICING_CONFLICT", "ASSIGNMENT_NOT_FOUND", "STATUS_TRANSITION_NOT_ALLOWED", "INCIDENT_NOT_FOUND", "INCIDENT_ALREADY_REPORTED", "INCIDENT_CONFLICT"];
+    if (response.status >= 500) {
+      console.error("[session-api] Express API returned a server error", {
+        path,
+        status: response.status,
+        errorCode: result.success ? result.data.error.code : undefined,
+      });
+    }
+    const allowed = ["LOGIN_FAILED", "EMAIL_NOT_VERIFIED", "ACCOUNT_DEACTIVATED", "ACCOUNT_SUSPENDED", "INVALID_REFRESH_TOKEN", "INVALID_VERIFICATION_TOKEN", "UNAUTHORIZED", "RATE_LIMITED", "VALIDATION_ERROR", "FORBIDDEN", "RIDER_INVITATION_CONFLICT", "EMAIL_DELIVERY_FAILED", "ORDER_NOT_FOUND", "OPERATOR_NOT_AVAILABLE", "RIDER_NOT_ELIGIBLE", "RIDER_NOT_FOUND", "PROVIDER_MEMBERSHIP_REQUIRED", "RIDER_PROVIDER_MEMBERSHIP_REQUIRED", "RIDER_PROFILE_INCOMPLETE", "RIDER_DEACTIVATED", "RIDER_HAS_ACTIVE_ASSIGNMENTS", "RIDER_DEACTIVATION_CONFLICT", "RIDER_REACTIVATION_CONFLICT", "PROFILE_NOT_FOUND", "OPERATION_TOWNSHIP_NOT_FOUND", "PROFILE_FIELDS_NOT_ALLOWED", "CITY_PRICE_CONFLICT", "CITY_PRICE_NOT_FOUND", "PRICING_CONFLICT", "ASSIGNMENT_NOT_FOUND", "STATUS_TRANSITION_NOT_ALLOWED", "INCIDENT_NOT_FOUND", "INCIDENT_ALREADY_REPORTED", "INCIDENT_CONFLICT", "OPERATOR_NOT_FOUND", "PROVIDER_NOT_FOUND", "PROVIDER_INACTIVE", "PROVIDER_NAME_CONFLICT", "ACCOUNT_NOT_FOUND", "ADMIN_SUSPENSION_FORBIDDEN"];
     const code = result.success && allowed.includes(result.data.error.code) ? result.data.error.code : "SERVICE_UNAVAILABLE";
     throw new SessionError(response.status, code);
   }

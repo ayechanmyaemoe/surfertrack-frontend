@@ -5,15 +5,16 @@ import Link from "next/link";
 import { useState } from "react";
 import {
   Check,
-  CheckCircle2,
   Clock,
   Copy,
+  Download,
   MapPin,
   QrCode,
   ShieldCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { downloadParcelQr, downloadParcelReceipt } from "../lib/parcel-receipt";
 
 export type ParcelDetailsTimelineStep = {
   id: string;
@@ -25,6 +26,7 @@ export type ParcelDetailsTimelineStep = {
 export type ParcelDetailsContentProps = {
   orderCode?: string;
   orderReference?: string;
+  createdAt?: string;
   createdAtLabel?: string;
   statusLabel?: string;
   estimatedDelivery?: string;
@@ -39,6 +41,9 @@ export type ParcelDetailsContentProps = {
   weight?: string;
   deliveryFee?: string;
   codAmount?: string;
+  paymentStatus?: "COD" | "PRE_PAID" | "FULL_PAID";
+  paidAmount?: string;
+  amountDueOnDelivery?: string;
   assignedRider?: string;
   onUpdateStatus?: () => void;
   onAssignRider?: () => void;
@@ -52,6 +57,7 @@ const defaultTimeline: ParcelDetailsTimelineStep[] = [
 export function ParcelDetailsContent({
   orderCode = "PKG-1050",
   orderReference = "Order ORD-1050",
+  createdAt,
   createdAtLabel = "Just now",
   statusLabel = "Booked",
   estimatedDelivery = "Not available",
@@ -66,9 +72,50 @@ export function ParcelDetailsContent({
   weight = "1.0 kg",
   deliveryFee = "Not available",
   codAmount = "Not available",
+  paymentStatus = "COD",
+  paidAmount = "0",
+  amountDueOnDelivery = "Not available",
   assignedRider = "Unassigned",
 }: ParcelDetailsContentProps) {
   const [copied, setCopied] = useState(false);
+  const [isDownloadingReceipt, setIsDownloadingReceipt] = useState(false);
+  const [receiptDownloadError, setReceiptDownloadError] = useState<string | null>(null);
+  const [qrDownloadError, setQrDownloadError] = useState<string | null>(null);
+
+  async function downloadReceipt() {
+    setReceiptDownloadError(null);
+    setIsDownloadingReceipt(true);
+    try {
+      await downloadParcelReceipt({
+        orderCode,
+        createdAt: createdAt ?? createdAtLabel,
+        deliveryService,
+        senderName: pickupName,
+        recipientName,
+        deliveryAddress,
+        deliveryPhone,
+        paymentStatus,
+        codAmount,
+        paidAmount,
+        deliveryFee,
+        amountDueOnDelivery,
+      });
+    } catch {
+      setReceiptDownloadError("Could not create the receipt PNG. Please try again.");
+    } finally {
+      setIsDownloadingReceipt(false);
+    }
+  }
+
+  function downloadQr() {
+    setQrDownloadError(null);
+    try {
+      if (!qrImageDataUrl) throw new Error("The parcel QR code is not available.");
+      downloadParcelQr(qrImageDataUrl, orderCode);
+    } catch {
+      setQrDownloadError("Could not download the QR code. Please try again.");
+    }
+  }
 
   async function copyOrderCode() {
     try {
@@ -226,7 +273,7 @@ export function ParcelDetailsContent({
             variant="outline"
             className="h-auto w-full gap-2 rounded-xl border-[#E5E7EB] bg-white py-3 text-[14px] font-semibold text-[#111827] hover:bg-gray-50"
           >
-            <Link href="/seller/tracking">
+            <Link href={`/seller/tracking?orderCode=${encodeURIComponent(orderCode)}`}>
               <ShieldCheck aria-hidden="true" className="size-[18px]" />
               Preview public tracking
             </Link>
@@ -234,12 +281,29 @@ export function ParcelDetailsContent({
 
           <Button
               type="button"
-              onClick={() => {}}
+              disabled={isDownloadingReceipt}
+              onClick={downloadReceipt}
               className="h-auto w-full mt-2 gap-2 rounded-xl bg-[#3D51A3] px-5 py-2.5 text-[14px] font-semibold text-white hover:bg-[#32438A]"
             >
-              <CheckCircle2 aria-hidden="true" className="size-4" />
-              Print Receipt
+              <Download aria-hidden="true" className="size-4" />
+              {isDownloadingReceipt ? "Preparing PNG…" : "Download Receipt"}
           </Button>
+          {receiptDownloadError ? (
+            <p role="alert" className="mt-2 text-sm text-destructive">{receiptDownloadError}</p>
+          ) : null}
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!qrImageDataUrl}
+            onClick={downloadQr}
+            className="h-auto w-full mt-2 gap-2 rounded-xl bg-[#3D51A3] px-5 py-2.5 text-[14px] font-semibold text-white hover:bg-[#32438A]"
+          >
+            <QrCode aria-hidden="true" className="size-4" />
+            Download QR
+          </Button>
+          {qrDownloadError ? (
+            <p role="alert" className="mt-2 text-sm text-destructive">{qrDownloadError}</p>
+          ) : null}
 
         </section>
 
@@ -255,8 +319,20 @@ export function ParcelDetailsContent({
               <dd className="font-bold text-[#111827]">{deliveryFee}</dd>
             </div>
             <div className="flex items-center justify-between py-2 text-[14px]">
-              <dt className="text-[#6B7280]">COD amount</dt>
+              <dt className="text-[#6B7280]">Order amount</dt>
               <dd className="font-bold text-[#111827]">{codAmount}</dd>
+            </div>
+            <div className="flex items-center justify-between py-2 text-[14px]">
+              <dt className="text-[#6B7280]">Payment status</dt>
+              <dd className="font-bold text-[#111827]">{paymentStatus === "PRE_PAID" ? "Pre-paid" : paymentStatus === "FULL_PAID" ? "Fully paid" : "Cash on delivery"}</dd>
+            </div>
+            <div className="flex items-center justify-between py-2 text-[14px]">
+              <dt className="text-[#6B7280]">Paid in advance</dt>
+              <dd className="font-bold text-[#111827]">{paidAmount}</dd>
+            </div>
+            <div className="flex items-center justify-between border-t border-[#E5E7EB] py-2 text-[14px]">
+              <dt className="font-semibold text-[#111827]">Due on delivery</dt>
+              <dd className="font-bold text-[#111827]">{amountDueOnDelivery}</dd>
             </div>
             <div className="flex items-center justify-between py-2 text-[14px]">
               <dt className="text-[#6B7280]">Assigned rider</dt>

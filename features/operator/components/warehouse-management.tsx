@@ -124,7 +124,7 @@ function WarehouseResults({
           }
         />
         {parcels.isRefetching && (
-          <p role="status" className="text-sm text-muted-foreground">
+          <p role="status" className="text-sm text-muted-foreground text-center">
             Updating warehouse parcels…
           </p>
         )}
@@ -139,7 +139,7 @@ function WarehouseResults({
               />
             </div>
             {parcels.data.orders.length ? (
-              <div>
+              <div className="flex gap-3">
                 <IncomingParcelsTable
                   warehouse
                   orders={parcels.data.orders}

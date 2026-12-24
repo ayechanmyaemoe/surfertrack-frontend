@@ -1,2 +1,5 @@
 import { RiderDashboard } from "@/features/deliveries/components/rider-dashboard";
-export default function Page() { return <RiderDashboard />; }
+export const instant = false;
+export default function Page() {
+  return <RiderDashboard />;
+}

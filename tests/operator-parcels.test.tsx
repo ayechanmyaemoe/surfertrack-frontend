@@ -30,7 +30,7 @@ it("loads real session API data, formats decimals, and links to UUID detail pres
   render(<IncomingParcels />);
   expect(screen.getByRole("status").textContent).toContain("Loading");
   expect(await screen.findByText(parcel.orderCode)).toBeTruthy();
-  expect(screen.getByText("25,000.50 MMK")).toBeTruthy();
+  expect(screen.getByText("26,500.50 MMK")).toBeTruthy();
   expect(screen.getByText("Test Seller")).toBeTruthy();
   expect(screen.getByText("Assigned Operator")).toBeTruthy();
   expect(screen.getByText("21 Oct 2026, 06:30")).toBeTruthy();
@@ -129,7 +129,10 @@ it("ignores late parcel results after logout", async () => {
   expect(result.current.data).toBeUndefined();
 });
 it.each([["SME", "/seller"], ["RIDER", "/rider"]] as const)("redirects %s away from parcels without rendering private data", async (role, path) => {
-  vi.mocked(fetch).mockResolvedValue(reply({ success: true, data: { user: { ...operatorUser, role } } }));
+  const user = role === "SME"
+    ? { ...operatorUser, role, businessName: "Test Shop", pickupAddress: "1 Market Street", operationTownshipId: "650e8400-e29b-41d4-a716-446655440000", businessType: "Fashion and accessories" }
+    : { ...operatorUser, role };
+  vi.mocked(fetch).mockResolvedValue(reply({ success: true, data: { user } }));
   render(<RoleGuard role="OPERATOR"><IncomingParcels /></RoleGuard>);
   await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith(path));
   expect(screen.queryByText(parcel.orderCode)).toBeNull();

@@ -5,7 +5,7 @@ export const assignment: AssignmentDetail = {
   id: "aa0e8400-e29b-41d4-a716-446655440000", orderId: parcel.id, riderId: riderUser.id, assignedById: operatorUser.id,
   assignedAt: "2026-10-21T01:00:00.000Z", rider: riderUser, assignedBy: operatorUser,
   order: { id: parcel.id, orderCode: parcel.orderCode, recipientName: parcel.recipientName, phoneNumber: parcel.phoneNumber, deliveryAddress: parcel.deliveryAddress, township: parcel.township, deliveryInstructions: null,
-    destinationCity: "Yangon", parcelWeight: parcel.parcelWeight, parcelWeightUnit: "kg", codAmount: parcel.codAmount, currency: "MMK", status: "PICKED_UP", hasIncident: false, statusEvents: [] },
+    destinationCity: "Yangon", parcelWeight: parcel.parcelWeight, parcelWeightUnit: "kg", codAmount: parcel.codAmount, amountDueOnDelivery: "26500.50", currency: "MMK", status: "PICKED_UP", hasIncident: false, statusEvents: [] },
 };
 export const emptyAssignmentCounts = {
   active: { all: 0, PICKED_UP: 0, IN_TRANSIT: 0, OUT_FOR_DELIVERY: 0 },

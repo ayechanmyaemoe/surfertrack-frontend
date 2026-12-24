@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { ApiError } from "@/lib/api-client";
 import { getOrderStatus } from "../api/order.api";
 import type { OrderStatusView } from "../schemas/order-status.schema";
@@ -25,7 +25,7 @@ export function useParcelStatus() {
   const [state, setState] = useState<ParcelStatusState>("idle");
   const [error, setError] = useState<string | null>(null);
 
-  async function track(code: string) {
+  const track = useCallback(async (code: string) => {
     const identifier = code.trim();
     if (!orderCodePattern.test(identifier) && !uuidPattern.test(identifier)) {
       setResult(null);
@@ -44,7 +44,7 @@ export function useParcelStatus() {
       setState("error");
       setError(messageFor(cause));
     }
-  }
+  }, []);
 
   function reset() {
     setResult(null);

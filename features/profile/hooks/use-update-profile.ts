@@ -2,13 +2,13 @@
 import { useRef, useState } from "react";
 import { useAuthStore } from "@/stores/auth.store";
 import { updateProfile, profileErrorMessage } from "../api/profile.api";
-import type { ProfileFormValues } from "../schemas/profile.schema";
+import type { ProfileUpdateValues } from "../schemas/profile.schema";
 export function useUpdateProfile() {
  const locked = useRef(false);
  const [isPending, setIsPending] = useState(false);
  const [error, setError] = useState<string | null>(null);
  const [success, setSuccess] = useState(false);
- async function submit(values: ProfileFormValues) {
+ async function submit(values: ProfileUpdateValues) {
   if (locked.current) return null;
   const identity = useAuthStore.getState();
   locked.current = true; setIsPending(true); setError(null); setSuccess(false);

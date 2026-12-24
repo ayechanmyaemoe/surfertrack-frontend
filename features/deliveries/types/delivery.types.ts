@@ -21,7 +21,7 @@ export const assignmentSchema = z.object({
   order: z.object({ id: z.string().uuid(), orderCode: z.string(), recipientName: z.string(), phoneNumber: z.string(),
     deliveryAddress: z.string(), township: z.string(), deliveryInstructions: z.string().nullable(),
     destinationCity: z.string().nullable(), parcelWeight: decimal, parcelWeightUnit: z.literal("kg"),
-    codAmount: decimal, currency: z.string(), status: z.string(), hasIncident: z.boolean() }),
+    codAmount: decimal, amountDueOnDelivery: decimal.nullable().optional(), currency: z.string(), status: z.string(), hasIncident: z.boolean() }),
 });
 export const assignmentDetailSchema = assignmentSchema.extend({ order: assignmentSchema.shape.order.extend({
   statusEvents: z.array(z.object({ id: z.string().uuid(), previousStatus: z.string(), status: z.string(), note: z.string().nullable(), createdAt: z.iso.datetime(), actor: z.object({ id: z.string().uuid(), fullName: z.string().nullable() }) })),

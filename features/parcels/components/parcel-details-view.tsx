@@ -26,7 +26,7 @@ function formatRelative(value: string) {
 function formatMoney(amount: string, currency: string) {
   const numeric = Number(amount);
   if (!Number.isFinite(numeric)) return `${amount} ${currency}`;
-  return `${numeric.toLocaleString(undefined, { maximumFractionDigits: 0 })} ${currency}`;
+  return `${numeric.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${currency}`;
 }
 
 function buildTimeline(
@@ -96,6 +96,7 @@ export function ParcelDetailsView({ identifier }: { identifier: string }) {
     <ParcelDetailsContent
       orderCode={detail.orderCode}
       orderReference={`Order ${detail.orderCode}`}
+      createdAt={detail.createdAt}
       createdAtLabel={formatRelative(detail.createdAt)}
       statusLabel={shipmentStatusBadges[currentStatus].label}
       deliveryService={detail.deliveryProvider?.name ?? "Not selected"}
@@ -109,6 +110,9 @@ export function ParcelDetailsView({ identifier }: { identifier: string }) {
       weight={`${detail.parcelWeight} ${detail.parcelWeightUnit}`}
       deliveryFee={detail.deliveryFee ? formatMoney(detail.deliveryFee, detail.currency) : "Unavailable"}
       codAmount={formatMoney(detail.codAmount, detail.currency)}
+      paymentStatus={detail.paymentStatus}
+      paidAmount={formatMoney(detail.paidAmount, detail.currency)}
+      amountDueOnDelivery={detail.amountDueOnDelivery !== null ? formatMoney(detail.amountDueOnDelivery, detail.currency) : "Unavailable"}
     />
   );
 }

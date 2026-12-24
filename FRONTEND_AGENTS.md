@@ -1,4 +1,4 @@
-# ParcelOps AI — Frontend Agent Rules
+# SurferTrack — Frontend Agent Rules
 
 > **Scope:** `apps/web/**`  
 > **Purpose:** Mandatory instructions for Codex and developers working on the Next.js frontend.  

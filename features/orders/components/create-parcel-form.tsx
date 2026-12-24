@@ -72,6 +72,8 @@ export function CreateParcelForm() {
       deliveryAddress: "",
       weight: 1.0,
       codAmount: 0,
+      paymentStatus: "COD",
+      paidAmount: undefined,
       deliveryNote: "",
     },
   });
@@ -79,6 +81,9 @@ export function CreateParcelForm() {
   const cityField = register("city");
   const cityValue = useWatch({ control, name: "city" });
   const townshipValue = useWatch({ control, name: "township" });
+  const codAmountValue = useWatch({ control, name: "codAmount" });
+  const paymentStatus = useWatch({ control, name: "paymentStatus" });
+  const paidAmountValue = useWatch({ control, name: "paidAmount" });
   const selectedCity = useMemo(
     () => cities.find(city => formatCityLabel(city.name) === cityValue),
     [cities, cityValue],
@@ -100,6 +105,13 @@ export function CreateParcelForm() {
     }
     return services[0];
   }, [services, providerId]);
+  const orderAmount = Number(codAmountValue) || 0;
+  const amountPaid = paymentStatus === "FULL_PAID"
+    ? orderAmount
+    : paymentStatus === "PRE_PAID" ? Number(paidAmountValue) || 0 : 0;
+  const deliveryFee = selected ? Number(selected.fee) : 0;
+  const amountDueOnDelivery = Math.max(0, orderAmount - amountPaid) + deliveryFee;
+  const money = (amount: number) => `${amount.toLocaleString(undefined, { maximumFractionDigits: 2 })} MMK`;
 
   useEffect(() => {
     if (cities.length && !cityValue) {
@@ -126,6 +138,9 @@ export function CreateParcelForm() {
       return;
     }
 
+    const paymentPayload = values.paymentStatus === "PRE_PAID" && values.paidAmount !== undefined
+      ? { paidAmount: values.paidAmount.toFixed(2) }
+      : {};
     const payload = {
       recipientName: values.recipientName,
       phoneNumber: values.phoneNumber,
@@ -133,6 +148,8 @@ export function CreateParcelForm() {
       deliveryAddress: values.deliveryAddress,
       parcelWeight: Number(values.weight),
       codAmount: Number(values.codAmount).toFixed(2),
+      paymentStatus: values.paymentStatus,
+      ...paymentPayload,
       senderName,
       deliveryInstructions: values.deliveryNote || "",
       destinationCity: cityKey,
@@ -320,7 +337,7 @@ export function CreateParcelForm() {
             </section>
 
             <section className="space-y-5">
-              <StepHeader number="02" title="Parcel & payment" subtitle="Add COD and handling information." />
+              <StepHeader number="02" title="Parcel & payment" subtitle="Add the order value and record any payment already received." />
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="weight" className="text-body-md text-[#111827]">
@@ -336,7 +353,7 @@ export function CreateParcelForm() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="codAmount" className="text-body-md text-[#111827]">
-                    Cash on delivery (COD)
+                    Order amount
                   </Label>
                   <div className="relative">
                     <Input id="codAmount" type="number" className="pr-12" {...register("codAmount")} />
@@ -347,6 +364,34 @@ export function CreateParcelForm() {
                   {errors.codAmount ? <p className="text-body-sm text-destructive">{errors.codAmount.message}</p> : null}
                 </div>
               </div>
+              <fieldset className="space-y-3">
+                <legend className="text-body-md font-medium text-[#111827]">Payment status</legend>
+                <div className="grid gap-2">
+                  {[
+                    ["COD", "Cash on delivery", "Collect the full order amount and delivery fee at delivery."],
+                    ["PRE_PAID", "Pre-paid", "Enter the amount already received; collect the balance and delivery fee."],
+                    ["FULL_PAID", "Fully paid", "The order amount is paid; collect only the delivery fee."],
+                  ].map(([value, title, description]) => (
+                    <label key={value} className="flex cursor-pointer items-start gap-3 rounded-xl border border-[#E5E7EB] p-3">
+                      <input type="radio" value={value} className="mt-1 accent-[#3D51A3]" {...register("paymentStatus")} />
+                      <span>
+                        <span className="block text-[13px] font-semibold text-[#111827]">{title}</span>
+                        <span className="block text-[12px] text-[#6B7280]">{description}</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              {paymentStatus === "PRE_PAID" ? (
+                <div className="space-y-2">
+                  <Label htmlFor="paidAmount" className="text-body-md text-[#111827]">Amount already paid</Label>
+                  <div className="relative">
+                    <Input id="paidAmount" type="number" min="0.01" step="0.01" className="pr-12" {...register("paidAmount")} />
+                    <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-body-md text-muted-foreground">MMK</span>
+                  </div>
+                  {errors.paidAmount ? <p className="text-body-sm text-destructive">{errors.paidAmount.message}</p> : null}
+                </div>
+              ) : null}
               <div className="space-y-2">
                 <Label htmlFor="deliveryNote" className="text-body-md text-[#111827]">
                   Delivery note (Optional)
@@ -440,11 +485,19 @@ export function CreateParcelForm() {
           <div className="space-y-2">
             <div className="flex items-center justify-between text-body-md">
               <span className="text-[#4B5563]">Delivery fee</span>
-              <span className="font-medium text-[#111827]">{selected ? `${Number(selected.fee).toLocaleString()} MMK` : "0 MMK"}</span>
+              <span className="font-medium text-[#111827]">{money(deliveryFee)}</span>
             </div>
             <div className="flex items-center justify-between text-body-md">
-              <span className="text-[#4B5563]">Cash collection</span>
-              <span className="font-medium text-[#111827]">0 MMK</span>
+              <span className="text-[#4B5563]">Order amount</span>
+              <span className="font-medium text-[#111827]">{money(orderAmount)}</span>
+            </div>
+            <div className="flex items-center justify-between text-body-md">
+              <span className="text-[#4B5563]">Paid already</span>
+              <span className="font-medium text-[#111827]">{money(amountPaid)}</span>
+            </div>
+            <div className="flex items-center justify-between border-t border-[#E5E7EB] pt-2 text-body-md font-semibold">
+              <span className="text-[#111827]">Due on delivery</span>
+              <span className="text-[#111827]">{money(amountDueOnDelivery)}</span>
             </div>
           </div>
           <div className="mt-5 flex flex-col gap-3 sm:flex-row">

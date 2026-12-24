@@ -13,7 +13,7 @@ export const orderStatusSchema = z.enum([
 const profileActorSchema = z.object({
   id: z.string().uuid(),
   fullName: z.string().nullable(),
-  role: z.enum(["SME", "OPERATOR", "RIDER"]),
+  role: z.enum(["SME", "OPERATOR", "RIDER", "ADMIN"]),
 });
 
 const dashboardPeriodSchema = z.object({

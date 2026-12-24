@@ -19,6 +19,7 @@ const statusPayload = {
 
 afterEach(() => {
   cleanup();
+  window.history.replaceState({}, "", "/");
   vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
@@ -53,6 +54,21 @@ describe("Public tracking", () => {
 
     const calledUrl = fetchMock.mock.calls.at(-1)?.[0] as string;
     expect(calledUrl).toContain("/api/session/orders/POAABBCCDDEEFF0011/status");
+  });
+
+  it("automatically tracks the order code from the URL", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(statusPayload), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    window.history.replaceState({}, "", "/seller/tracking?orderCode=POAABBCCDDEEFF0011");
+    render(<ParcelTracking />);
+
+    expect((screen.getByLabelText("Parcel or order code") as HTMLInputElement).value)
+      .toBe("POAABBCCDDEEFF0011");
+    expect(await screen.findByText("POAABBCCDDEEFF0011")).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(fetchMock.mock.calls[0][0]).toContain(
+      "/api/session/orders/POAABBCCDDEEFF0011/status",
+    );
   });
 
   it("validates the code format before calling the API", async () => {

@@ -42,8 +42,8 @@ export function EditRiderDialog({ rider, onClose, onSaved }: { rider: ManagedRid
   }
 
   return <Dialog open onOpenChange={open => { if (!open && !pending) onClose(); }}><DialogContent aria-describedby="edit-rider-description">
-    <DialogTitle>Edit Rider</DialogTitle>
-    <DialogDescription id="edit-rider-description">Update the Rider&apos;s permitted profile and vehicle details. Account identity, provider and delivery history are read-only.</DialogDescription>
+    <DialogTitle className="text-lg font-semibold">Edit Rider</DialogTitle>
+    <DialogDescription className="text-sm text-muted-foreground" id="edit-rider-description">Update the Rider&apos;s permitted profile and vehicle details. Account identity, provider and delivery history are read-only.</DialogDescription>
     <form noValidate className="space-y-4" aria-busy={pending} onSubmit={form.handleSubmit(submit)}>
       {error && <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
       <div className="space-y-2">
@@ -81,12 +81,12 @@ export function EditRiderDialog({ rider, onClose, onSaved }: { rider: ManagedRid
         </div>
       </div>
       <div className="rounded-lg bg-muted/50 p-3 text-sm text-muted-foreground">
-        <p>{rider.email ?? "No email account"} · {rider.provider.name}</p>
-        <p>Plate is required for motorcycles, cars and vans. Profile completion is recalculated from the saved values.</p>
+        <p>Email: {rider.email ?? "No email account"}</p>
+        <p>Provider: {rider.provider.name}</p>
       </div>
       <div className="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="outline" disabled={pending} onClick={onClose}>Cancel</Button>
-        <Button type="submit" disabled={pending}>{pending ? "Saving Rider..." : "Save Rider"}</Button>
+        <Button className="bg-[#3D51A3] text-white hover:bg-[#2F3F82]" type="submit" disabled={pending}>{pending ? "Saving Rider..." : "Save Rider"}</Button>
       </div>
     </form>
   </DialogContent></Dialog>;

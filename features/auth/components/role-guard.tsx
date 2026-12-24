@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { RefreshCw, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCurrentUser, restoreCurrentUser } from "../hooks/use-current-user";
-import { roleRoutes, type UserRole } from "../role-routes";
+import { needsProfileCompletion, userLandingRoute, type UserRole } from "../role-routes";
 import { SessionSplash } from "./session-splash";
 
 export function RoleGuard({
@@ -29,7 +29,9 @@ export function RoleGuard({
   useEffect(() => {
     if (session.status === "unauthenticated") router.replace("/login");
     else if (session.user && session.user.role !== role)
-      router.replace(roleRoutes[session.user.role]);
+      router.replace(userLandingRoute(session.user));
+    else if (session.user && needsProfileCompletion(session.user))
+      router.replace("/complete-profile");
   }, [session.status, session.user, role, router]);
   if (session.status === "error")
     return (
@@ -55,7 +57,8 @@ export function RoleGuard({
   if (
     !sessionVerified ||
     session.status !== "authenticated" ||
-    session.user?.role !== role
+    session.user?.role !== role ||
+    (session.user !== null && needsProfileCompletion(session.user))
   )
     return <SessionSplash />;
   return children;

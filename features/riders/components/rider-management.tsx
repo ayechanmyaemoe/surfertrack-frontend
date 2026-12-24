@@ -104,7 +104,7 @@ function RiderDetails({
               )}
             </>
           )}
-          <Button variant="outline" onClick={close}>
+          <Button className="border-muted bg-muted text-muted-foreground hover:bg-muted/80 hover:text-muted-foreground/80" variant="outline" onClick={close}>
             Close details
           </Button>
         </div>
@@ -200,72 +200,75 @@ function RiderDetails({
               provider)
             </ReadOnly>
           </dl>
-          <p className="text-sm text-muted-foreground">
-            Assignments are newest first, across all statuses. History shows the
-            latest 20 recorded events per parcel.
-          </p>
-          {data.assignments.length === 0 && <p>No assigned parcels.</p>}
-          <ul className="space-y-3">
-            {data.assignments.map((task) => (
-              <li key={task.id} className="space-y-2 rounded-lg border p-3">
-                <Link
-                  className="underline"
-                  href={`/operator/parcels/${task.orderId}`}
-                >
-                  {task.order.orderCode}
-                </Link>
-                <p>
-                  {task.order.recipientName} ·{" "}
-                  {task.order.destinationCity ?? task.order.township} ·{" "}
-                  {task.order.status}
-                </p>
-                <p className="text-sm">
-                  Assigned: {new Date(task.assignedAt).toLocaleString()}
-                </p>
-                <details>
-                  <summary>Delivery history</summary>
-                  <ul>
-                    {task.order.statusEvents.map((event) => (
-                      <li key={event.id} className="py-1 text-sm">
-                        {event.previousStatus} → {event.status} ·{" "}
-                        {new Date(event.createdAt).toLocaleString()}
-                        {event.note ? ` · ${event.note}` : ""}
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              </li>
-            ))}
-          </ul>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <PageSizeSelect
-              label="Assignments per page"
-              value={pageSize}
-              onChange={(value) => {
-                setPage(1);
-                setPageSize(value);
-              }}
-            />
-            <div className="flex items-center gap-3">
-              <Button
-                variant="outline"
-                disabled={page <= 1}
-                onClick={() => setPage((value) => value - 1)}
-              >
-                Previous assignments
-              </Button>
-              <span>
-                Page {page} of {Math.max(1, data.pagination.totalPages)}
-              </span>
-              <Button
-                variant="outline"
-                disabled={page >= data.pagination.totalPages}
-                onClick={() => setPage((value) => value + 1)}
-              >
-                Next assignments
-              </Button>
+          {data.assignments.length === 0 ? (
+            <p className="text-sm text-center text-muted-foreground">
+              No assigned parcels.
+            </p>
+          ) : (
+            <div>
+              <ul className="space-y-3">
+                {data.assignments.map((task) => (
+                  <li key={task.id} className="space-y-2 rounded-lg border p-3">
+                    <Link
+                      className="underline"
+                      href={`/operator/parcels/${task.orderId}`}
+                    >
+                      {task.order.orderCode}
+                    </Link>
+                    <p>
+                      {task.order.recipientName} ·{" "}
+                      {task.order.destinationCity ?? task.order.township} ·{" "}
+                      {task.order.status}
+                    </p>
+                    <p className="text-sm">
+                      Assigned: {new Date(task.assignedAt).toLocaleString()}
+                    </p>
+                    <details>
+                      <summary>Delivery history</summary>
+                      <ul>
+                        {task.order.statusEvents.map((event) => (
+                          <li key={event.id} className="py-1 text-sm">
+                            {event.previousStatus} → {event.status} ·{" "}
+                            {new Date(event.createdAt).toLocaleString()}
+                            {event.note ? ` · ${event.note}` : ""}
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  </li>
+                ))}
+              </ul>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <PageSizeSelect
+                  label="Assignments per page"
+                  value={pageSize}
+                  onChange={(value) => {
+                    setPage(1);
+                    setPageSize(value);
+                  }}
+                />
+                <div className="flex items-center gap-3">
+                  <Button
+                    variant="outline"
+                    disabled={page <= 1}
+                    onClick={() => setPage((value) => value - 1)}
+                  >
+                    Previous
+                  </Button>
+                  <span>
+                    Page {page} of {Math.max(1, data.pagination.totalPages)}
+                  </span>
+                  <Button
+                    variant="outline"
+                    disabled={page >= data.pagination.totalPages}
+                    onClick={() => setPage((value) => value + 1)}
+                  >
+                    Next
+                  </Button>
+                </div>
+              </div>
             </div>
-          </div>
+          )}
           {editing && (
             <EditRiderDialog
               rider={data.rider}
@@ -499,7 +502,7 @@ export function RiderManagement() {
                 ) : null}
               </p>
             ) : (
-              <div>
+              <div className="flex flex-col gap-3">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm">
                     <caption className="sr-only">
@@ -534,8 +537,10 @@ export function RiderManagement() {
                             <br />
                             {rider.phone ?? "No phone"}
                           </td>
-                          <td>{accountStatusLabels[rider.accountStatus]}</td>
-                          <td>
+                          <td className="p-2">
+                            {accountStatusLabels[rider.accountStatus]}
+                          </td>
+                          <td className="p-2">
                             <span
                               className={
                                 rider.isActive
@@ -550,11 +555,18 @@ export function RiderManagement() {
                               }
                             </span>
                           </td>
-                          <td>{workloadLabels[rider.workload]}</td>
-                          <td>{rider.assignedTaskCount}</td>
-                          <td>{rider.inProgressDeliveryCount}</td>
-                          <td>
+                          <td className="p-2">
+                            {workloadLabels[rider.workload]}
+                          </td>
+                          <td className="p-2 text-center">
+                            {rider.assignedTaskCount}
+                          </td>
+                          <td className="p-2 text-center">
+                            {rider.inProgressDeliveryCount}
+                          </td>
+                          <td className="p-2">
                             <Button
+                              className="border-[#3D51A3] text-[#3D51A3]"
                               variant="outline"
                               onClick={() => {
                                 setSelected(rider.id);
@@ -562,7 +574,7 @@ export function RiderManagement() {
                               }}
                               aria-label={`View ${rider.fullName ?? "Rider"} details`}
                             >
-                              View details
+                              More
                             </Button>
                           </td>
                         </tr>
@@ -570,7 +582,7 @@ export function RiderManagement() {
                     </tbody>
                   </table>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 justify-center">
                   <Button
                     variant="outline"
                     disabled={query.page <= 1}
@@ -578,12 +590,11 @@ export function RiderManagement() {
                       setQuery((value) => ({ ...value, page: value.page - 1 }))
                     }
                   >
-                    Previous Riders
+                    Previous
                   </Button>
                   <span>
                     Page {query.page} of{" "}
-                    {Math.max(1, data.list.pagination.totalPages)} ·{" "}
-                    {data.list.pagination.total} Riders
+                    {Math.max(1, data.list.pagination.totalPages)}
                   </span>
                   <Button
                     variant="outline"
@@ -592,12 +603,20 @@ export function RiderManagement() {
                       setQuery((value) => ({ ...value, page: value.page + 1 }))
                     }
                   >
-                    Next Riders
+                    Next
                   </Button>
                 </div>
               </div>
             )}
           </section>
+          {selected && (
+            <RiderDetails
+              key={selected}
+              id={selected}
+              close={() => setSelected(null)}
+              onNotice={setNotice}
+            />
+          )}
           <section className="space-y-3 rounded-xl border bg-card p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
@@ -634,7 +653,7 @@ export function RiderManagement() {
                     disabled={invitationPage <= 1}
                     onClick={() => setInvitationPage((value) => value - 1)}
                   >
-                    Previous invitations
+                    Previous
                   </Button>
                   <span>
                     Page {invitationPage} of{" "}
@@ -647,7 +666,7 @@ export function RiderManagement() {
                     }
                     onClick={() => setInvitationPage((value) => value + 1)}
                   >
-                    Next invitations
+                    Next
                   </Button>
                 </div>
               </div>
@@ -661,14 +680,6 @@ export function RiderManagement() {
             }
           />
         </>
-      )}
-      {selected && (
-        <RiderDetails
-          key={selected}
-          id={selected}
-          close={() => setSelected(null)}
-          onNotice={setNotice}
-        />
       )}
     </div>
   );

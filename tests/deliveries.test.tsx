@@ -14,10 +14,10 @@ const reply = (data: unknown, status = 200) => new Response(JSON.stringify(data)
 const ok = (data: unknown) => reply({ success: true, data });
 beforeEach(() => { useAuthStore.getState().setUser(riderUser); vi.stubGlobal("fetch", vi.fn().mockImplementation(async () => ok(assignments))); });
 afterEach(() => { cleanup(); vi.clearAllMocks(); vi.unstubAllGlobals(); useAuthStore.setState({ user: null, status: "loading", revision: 0 }); });
-it("loads Rider-owned deliveries with detail links and real COD", async () => {
+it("loads Rider-owned deliveries with detail links and the actual collection amount", async () => {
   render(<AssignmentList />);
   expect(await screen.findByText(assignment.order.orderCode)).toBeTruthy();
-  expect(screen.getByText("COD: 25,000.50 MMK")).toBeTruthy();
+  expect(screen.getByText("Due on delivery: 26,500.50 MMK")).toBeTruthy();
   expect(screen.getByRole("link", { name: /View delivery/ }).getAttribute("href")).toBe(`/rider/assignments/${assignment.id}`);
   expect(fetch).toHaveBeenCalledWith("/api/session/rider/assignments", expect.objectContaining({ body: JSON.stringify({ page: 1, pageSize: 20 }), credentials: "same-origin" }));
 });

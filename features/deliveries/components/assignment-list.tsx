@@ -106,15 +106,10 @@ export function AssignmentList({ operator = false }: { operator?: boolean }) {
                         Incident reported — review
                       </Link>
                     )}
-                    <p>
-                      {item.order.recipientName} · {item.order.township}
-                    </p>
+                    <p>{item.order.recipientName}</p>
+                    <p>{item.order.township} Township</p>
                     <p className="whitespace-pre-wrap text-sm">
                       {item.order.deliveryAddress}
-                    </p>
-                    <p className="text-sm">
-                      COD: {formatParcelDecimal(item.order.codAmount)}{" "}
-                      {item.order.currency}
                     </p>
                     {operator && (
                       <p className="text-sm">
